@@ -589,12 +589,13 @@ public class CampaignDirector : MonoBehaviour
         Text tab = Ui.Label(left, "", 36, Phosphor, mid, new Vector2(0, 218), new Vector2(560, 50), f, TextAnchor.MiddleLeft);
         Ui.Rect("Line", left, Phosphor, mid, new Vector2(0, 186), new Vector2(614, 3));
         Text body = Ui.Label(left, "", 26, Phosphor, mid, new Vector2(0, -10), new Vector2(560, 370), f, TextAnchor.UpperLeft);
+        body.resizeTextForBestFit = true; body.resizeTextMinSize = 16; body.resizeTextMaxSize = 26;   // 說明太長就自動縮小，不超出框
         Ui.Rect("Line", left, Phosphor, mid, new Vector2(0, -205), new Vector2(614, 3));
         Text pageNo = Ui.Label(left, "", 24, Phosphor, mid, new Vector2(-110, -232), new Vector2(340, 40), f, TextAnchor.MiddleLeft);
         void Show()
         {
             tab.text = page == 0 ? "簡介" : "操作";
-            body.text = "> " + (page == 0 ? g.HowTo : g.Controls).Replace("\n", "\n\n> ");
+            body.text = "＞" + (page == 0 ? g.HowTo : g.Controls).Replace("\n", "\n\n＞");   // 全形＞後面不留空白：半形空白會被當成換行點，整句被擠到下一行
             pageNo.text = $"頁次：{page + 1} / 2";
         }
         Ui.Button(left, "◀", Crt, Phosphor, new Vector2(180, -232), new Vector2(70, 40), f, () => { page = 0; Show(); });
