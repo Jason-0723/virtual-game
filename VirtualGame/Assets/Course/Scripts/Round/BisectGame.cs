@@ -8,6 +8,8 @@ using UnityEngine.UI;
 public class BisectGame : MonitorGame
 {
     public override string Title => "找出壞掉的版本";
+    public override string HowTo => "App 有 16 個版本，第 1 版正常、最後一版壞了。\n點一個版本測試，綠色是正常、紅色是壞掉。\n用最少的次數找出「第一個壞掉的版本」。提示：每次從中間猜最快。";
+    public override string Controls => "滑鼠左鍵　點一個版本來測試";
 
     int n, firstBad, tests;
     readonly Dictionary<int, Image> boxes = new Dictionary<int, Image>();

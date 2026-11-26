@@ -3,6 +3,8 @@ using System.Collections;
 using System.Collections.Generic;
 using Unity.Cinemachine;
 using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
@@ -19,6 +21,7 @@ public class CampaignDirector : MonoBehaviour
     [Serializable] public class Talk { public string line, anim; public Choice[] choices; }
     [Serializable] public class Day { public string name, intro; public bool interview; public Level[] levels; public Talk[] endTalk; }
     [Serializable] public class Data { public Day[] days; }
+    [Serializable] class Progress { public int day, level, trust, debt; public float playTime; public string[] starIds, flags; public int[] starVals; }
 
     [Header("角色")]
     public Animator player, boss;
@@ -40,10 +43,16 @@ public class CampaignDirector : MonoBehaviour
     public List<string> LastChoices { get; } = new List<string>();   // 給測試：上一次選項畫面的順序
     public string Ending { get; private set; }
     public Transform Focus => dofTarget;   // 給測試：現在特寫的是誰的頭
-    public float SubtitleTop => bar.activeSelf ? (BarY + BarH) / 1080f : 0;   // 給測試：字幕列頂端在畫面多高（0～1）
+    public float SubtitleTop => bar.activeSelf ? (BarY + BarH) / 900f : 0;   // 給測試：字幕列頂端在畫面多高（0～1）
     public int MaxStars { get { int n = 0; foreach (Day d in data.days) n += d.levels.Length * 3; return n; } }
 
     Data data;
+    float playTime;   // 總遊戲時長：開場到結局
+    AudioSource sfx;
+    AudioClip buzz, tick, tickHigh, click;
+    GameObject pausePanel;
+    int saveDay = -1, saveLevel;   // 最近一次存檔的位置；-1 = 還沒存
+    const string SaveKey = "campaign_progress";
     readonly Dictionary<string, int> stars = new Dictionary<string, int>();
     readonly HashSet<string> flags = new HashSet<string>();
     readonly Dictionary<string, MonitorGame> games = new Dictionary<string, MonitorGame>();
@@ -51,7 +60,8 @@ public class CampaignDirector : MonoBehaviour
     int picked = -1;
     readonly System.Random rng = new System.Random();
     GameObject ui, bar, fade;
-    Text whoText, lineText, hud;
+    Text whoText, lineText, hud, clock, cheer;
+    float cheerUntil;
     RectTransform optionBox;
     int options;
     DepthOfField dof;
@@ -67,7 +77,7 @@ public class CampaignDirector : MonoBehaviour
         void Add<T>(string key, Action<T> set = null) where T : MonitorGame
         {
             T g = monitor.AddComponent<T>();
-            g.area = monitorArea; g.status = monitorStatus;
+            g.area = monitorArea; g.status = monitorStatus; g.mistake = Cheer; g.countdown = s => sfx.PlayOneShot(s <= 3 ? tickHigh : tick);
             set?.Invoke(g);
             games[key] = g;
         }
@@ -103,6 +113,9 @@ public class CampaignDirector : MonoBehaviour
     {
         Volume v = FindFirstObjectByType<Volume>();
         if (v) v.profile.TryGet(out dof);
+        sfx = gameObject.AddComponent<AudioSource>();
+        sfx.ignoreListenerPause = true;   // 暫停畫面的按鈕也要有聲音
+        click = ProceduralAudio.Click(); buzz = ProceduralAudio.Buzz(); tick = ProceduralAudio.Tick(false); tickHigh = ProceduralAudio.Tick(true);
         BuildUi();
         SitAtDesk();
         StartCoroutine(Run());
@@ -111,7 +124,16 @@ public class CampaignDirector : MonoBehaviour
     // ───── 三天的流程 ─────
     IEnumerator Run()
     {
-        for (int d = 0; d < data.days.Length; d++)
+        int startDay = 0, startLevel = 0;
+        if (Load() is Progress p)
+        {
+            bool resume = false;
+            Day sd = data.days[p.day];
+            yield return Card("上次的進度還在", $"上次玩到：{sd.name}\n{sd.levels[p.level].id}　{sd.levels[p.level].name}\n\n要從這一關繼續，還是從頭開始？", "繼續上次進度", null, "從頭開始", () => resume = true);
+            if (resume) { Restore(p); startDay = p.day; startLevel = p.level; }
+            else PlayerPrefs.DeleteKey(SaveKey);
+        }
+        for (int d = startDay; d < data.days.Length; d++)
         {
             Day day = data.days[d];
             if (d > 0)
@@ -124,9 +146,10 @@ public class CampaignDirector : MonoBehaviour
             interviewing = day.interview;
             if (interviewing) { boss.transform.SetPositionAndRotation(interviewSpot.position, interviewSpot.rotation); Cut(interviewCam, null); }
             yield return Card(day.name, day.intro, interviewing ? "開始面試" : "開始上班");
-            for (int i = 0; i < day.levels.Length; i++)
+            for (int i = d == startDay ? startLevel : 0; i < day.levels.Length; i++)
             {
                 Level lv = day.levels[i];
+                SaveAt(d, i);
                 yield return Map(lv);
                 yield return LevelTalk(lv);
                 while (true)
@@ -152,6 +175,69 @@ public class CampaignDirector : MonoBehaviour
         ShowEnding();
     }
 
+    // ───── 存檔：每關開頭存一次，下次可以從那一關接著玩 ─────
+    void SaveAt(int d, int i)
+    {
+        saveDay = d; saveLevel = i;
+        var p = new Progress { day = d, level = i, trust = trust, debt = debt, playTime = playTime, flags = new string[flags.Count], starIds = new string[stars.Count], starVals = new int[stars.Count] };
+        flags.CopyTo(p.flags);
+        stars.Keys.CopyTo(p.starIds, 0);
+        stars.Values.CopyTo(p.starVals, 0);
+        PlayerPrefs.SetString(SaveKey, JsonUtility.ToJson(p));
+        PlayerPrefs.Save();
+    }
+
+    // 讀不到、或關卡內容改過對不上，就當作沒有存檔
+    Progress Load()
+    {
+        if (!PlayerPrefs.HasKey(SaveKey)) return null;
+        Progress p = JsonUtility.FromJson<Progress>(PlayerPrefs.GetString(SaveKey));
+        bool ok = p != null && p.day >= 0 && p.day < data.days.Length && p.level >= 0 && p.level < data.days[p.day].levels.Length;
+        return ok ? p : null;
+    }
+
+    void Restore(Progress p)
+    {
+        trust = p.trust; debt = p.debt; playTime = p.playTime;
+        foreach (string f in p.flags) flags.Add(f);
+        for (int k = 0; k < p.starIds.Length; k++) stars[p.starIds[k]] = p.starVals[k];
+    }
+
+    void ClearSave() { PlayerPrefs.DeleteKey(SaveKey); saveDay = -1; }
+
+    // 關掉遊戲時把這一關之前累積的遊戲時間也存起來
+    void OnApplicationQuit()
+    {
+        if (saveDay >= 0) SaveAt(saveDay, saveLevel);
+    }
+
+    // ───── 暫停：Esc 或右上角按鈕 ─────
+    void TogglePause()
+    {
+        bool pause = !pausePanel;
+        Time.timeScale = pause ? 0 : 1;
+        AudioListener.pause = pause;
+        if (!pause) { Destroy(pausePanel); pausePanel = null; return; }
+        Vector2 mid = new Vector2(0.5f, 0.5f);
+        pausePanel = Ui.Rect("Pause", ui.transform, new Color(0, 0, 0, 0.8f), mid, Vector2.zero, new Vector2(4000, 3000)).gameObject;
+        Ui.Label(pausePanel.transform, "暫停中", 56, Gold, mid, new Vector2(0, 160), new Vector2(800, 80), DayManager.TitleFont, TextAnchor.MiddleCenter);
+        Ui.Label(pausePanel.transform, "退出後，下次可以從這一關的開頭繼續玩", 26, Color.white, mid, new Vector2(0, 80), new Vector2(1000, 40), DayManager.UiFont, TextAnchor.MiddleCenter);
+        Ui.Button(pausePanel.transform, "繼續遊戲", Gold, Ink, new Vector2(0, -20), new Vector2(360, 80), DayManager.UiFont, TogglePause);
+        Ui.Button(pausePanel.transform, "退出遊戲", new Color(1, 1, 1, 0.85f), Ink, new Vector2(0, -120), new Vector2(360, 80), DayManager.UiFont, Quit);
+    }
+
+    void Quit()
+    {
+        if (saveDay >= 0) SaveAt(saveDay, saveLevel);
+        Time.timeScale = 1;
+        AudioListener.pause = false;
+#if UNITY_EDITOR
+        UnityEditor.EditorApplication.isPlaying = false;
+#else
+        Application.Quit();
+#endif
+    }
+
     void SitAtDesk()
     {
         player.transform.SetPositionAndRotation(seat.position, seat.rotation);
@@ -168,7 +254,7 @@ public class CampaignDirector : MonoBehaviour
         Cut(deskCam, null);
         GameObject map = Ui.Rect("Map", ui.transform, new Color(0.07f, 0.07f, 0.09f, 0.88f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1300, 760)).gameObject;
         string head = interviewing ? $"面試關卡　　★ {TotalStars} / {data.days[0].levels.Length * 3}　　拿到一半以上的星星就錄取" : $"關卡地圖　　★ {TotalStars} / {MaxStars}　　主管信任 {trust}　　技術債 {debt}";
-        Ui.Label(map.transform, head, 30, Gold, new Vector2(0.5f, 1), new Vector2(0, -30), new Vector2(1200, 50), DayManager.UiFont, TextAnchor.UpperCenter);
+        Ui.Label(map.transform, head, 30, Gold, new Vector2(0.5f, 1), new Vector2(0, -30), new Vector2(1200, 50), DayManager.TitleFont, TextAnchor.UpperCenter);
         int row = 0;
         foreach (Day day in data.days)
         {
@@ -219,13 +305,14 @@ public class CampaignDirector : MonoBehaviour
     // ───── 螢幕小遊戲 ─────
     IEnumerator Play(Level lv, Action<int, string> done)
     {
-        Now = Phase.Game;
         Cut(gameCam, null);
         player.CrossFadeInFixedTime("Typing", 0.2f);
+        MonitorGame g = games[lv.game];
+        yield return HowToCard(lv, g);
+        Now = Phase.Game;
         hud.gameObject.SetActive(true);
         hud.text = $"{lv.id}　{lv.name}";
         for (int n = 3; n > 0; n--) { monitorStatus.text = $"{lv.name}　{n}"; yield return new WaitForSeconds(0.6f); }
-        MonitorGame g = games[lv.game];
         CurrentGame = g;
         int difficulty = lv.diff + Mathf.Min(2, debt / 2);   // 技術債每 2 點，難度 +1（最多 +2）
         bool finished = false;
@@ -303,13 +390,15 @@ public class CampaignDirector : MonoBehaviour
 
     void EndWith(string title, string body)
     {
+        ClearSave();
         Now = Phase.Ending;
         Ending = title;
-        StartCoroutine(Card(title, body + "\n\n你不是一個人，辛苦了。累了，請找人說說話：衛福部安心專線 1925", "再玩一次", () => SceneManager.LoadScene(SceneManager.GetActiveScene().name)));
+        StartCoroutine(Card(title, body + $"\n\n{PlayTime}\n\n你不是一個人，辛苦了。累了，請找人說說話：衛福部安心專線 1925", "再玩一次", () => SceneManager.LoadScene(SceneManager.GetActiveScene().name)));
     }
 
     void ShowEnding()
     {
+        ClearSave();
         Now = Phase.Ending;
         int s = TotalStars;
         string title, body;
@@ -319,7 +408,7 @@ public class CampaignDirector : MonoBehaviour
         else if (trust >= 45) { title = "結局：撐過第一週"; body = "不算完美，但你撐過來了。下週一，還有新的關卡在等你。"; }
         else { title = "結局：試用期沒過"; body = "主管說：「你很努力，但我們需要更能溝通的人。」\n工程師不只寫程式，也要誠實、會求助、會說不。"; }
         Ending = title;
-        body = $"★ {s} / {MaxStars}　　主管信任 {trust}　　技術債 {debt}\n\n{body}\n\n你不是一個人，辛苦了。累了，請找人說說話：衛福部安心專線 1925";
+        body = $"★ {s} / {MaxStars}　　主管信任 {trust}　　技術債 {debt}\n{PlayTime}\n\n{body}\n\n你不是一個人，辛苦了。累了，請找人說說話：衛福部安心專線 1925";
         StartCoroutine(Card(title, body, "再玩一次", () => SceneManager.LoadScene(SceneManager.GetActiveScene().name)));
     }
 
@@ -395,6 +484,12 @@ public class CampaignDirector : MonoBehaviour
 
     void LateUpdate()
     {
+        bool clicked = Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame && EventSystem.current && EventSystem.current.currentSelectedGameObject;
+        if (clicked || (Keyboard.current != null && Keyboard.current.anyKey.wasPressedThisFrame)) sfx.PlayOneShot(click);
+        if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame && Now != Phase.Ending) TogglePause();
+        if (Now != Phase.Ending) playTime += Time.deltaTime;
+        clock.text = $"遊戲時間 {(int)playTime / 60:00}:{(int)playTime % 60:00}";
+        if (cheer.gameObject.activeSelf && Time.time > cheerUntil) cheer.gameObject.SetActive(false);
         // 浮空名牌只在對話時出現：看地圖、玩小遊戲時會擋住畫面
         tags ??= FindObjectsByType<Billboard>(FindObjectsInactive.Include, FindObjectsSortMode.None);
         foreach (Billboard t in tags)
@@ -417,12 +512,20 @@ public class CampaignDirector : MonoBehaviour
         ui.GetComponent<Canvas>().sortingOrder = 10;
         var scaler = ui.GetComponent<CanvasScaler>();
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-        scaler.referenceResolution = new Vector2(1920, 1080);
+        scaler.referenceResolution = new Vector2(1600, 900);   // 比 1920×1080 小 = 整個畫面 UI 放大 1.2 倍
         scaler.matchWidthOrHeight = 0.5f;
         Font f = DayManager.UiFont;
 
         hud = Ui.Label(ui.transform, "", 30, Gold, new Vector2(0.5f, 1), new Vector2(0, -24), new Vector2(1000, 50), f, TextAnchor.UpperCenter);
         hud.gameObject.SetActive(false);
+        clock = Ui.Label(ui.transform, "", 24, Color.white, new Vector2(0, 1), new Vector2(24, -18), new Vector2(400, 36), f, TextAnchor.UpperLeft);
+        cheer = Ui.Label(monitorArea.parent, "", 30, Color.white, new Vector2(0.5f, 0.5f), new Vector2(200, 235), new Vector2(500, 60), f, TextAnchor.MiddleRight);
+        cheer.gameObject.SetActive(false);
+        Button pauseBtn = Ui.Button(ui.transform, "暫停（Esc）", new Color(0.07f, 0.07f, 0.09f, 0.7f), Color.white, Vector2.zero, new Vector2(190, 50), f, TogglePause);
+        var pr = (RectTransform)pauseBtn.transform;
+        pr.anchorMin = pr.anchorMax = pr.pivot = new Vector2(1, 1);
+        pr.anchoredPosition = new Vector2(-20, -14);
+        pauseBtn.GetComponentInChildren<Text>().fontSize = 22;
 
         // 字幕列：貼著畫面最下面、壓扁一點，臉留在畫面上半部（臉部鏡頭也配合把臉放高）
         bar = Ui.Rect("Subtitle", ui.transform, new Color(0.07f, 0.07f, 0.09f, 0.85f), new Vector2(0.5f, 0), new Vector2(0, BarY), new Vector2(1600, BarH)).gameObject;
@@ -454,6 +557,69 @@ public class CampaignDirector : MonoBehaviour
         b.onClick.AddListener(() => onClick());
     }
 
+    string PlayTime => $"總遊戲時長 {(int)playTime / 60} 分 {(int)playTime % 60} 秒";
+
+    // 小遊戲點錯：電腦螢幕右上角跳一句加油，幾秒後消失
+    static readonly string[] Cheers = { "沒關係，再試一次！", "錯了才學得會，加油！", "慢慢來，你可以的！", "工程師每天都在除錯，正常的！", "深呼吸，下一個一定對！" };
+
+    void Cheer()
+    {
+        cheer.text = Cheers[rng.Next(Cheers.Length)];
+        cheer.gameObject.SetActive(true);
+        sfx.PlayOneShot(buzz);
+        cheerUntil = Time.time + 2.5f;
+    }
+
+    // 「怎麼玩」：琥珀色復古終端機（跟遊戲主色金黃一致）。左邊兩頁（簡介／操作）用箭頭翻，右邊是關卡名和「準備完成」
+    static readonly Color Phosphor = new Color32(0xff, 0xc2, 0x5a, 255), Crt = new Color32(0x1a, 0x12, 0x08, 245);
+
+    IEnumerator HowToCard(Level lv, MonitorGame g)
+    {
+        Now = Phase.Card;
+        bool go = false;
+        int page = 0;
+        Font f = DayManager.UiFont;
+        Vector2 mid = new Vector2(0.5f, 0.5f);
+        RectTransform screen = Frame(ui.transform, Vector2.zero, new Vector2(1300, 720));
+        Ui.Label(screen, "系統初始化完成，正在等待測試對象⋯⋯", 18, Phosphor, mid, new Vector2(0, 325), new Vector2(1220, 30), f, TextAnchor.MiddleLeft);
+        Ui.Label(screen, $"下次測驗：{g.Title}", 40, Phosphor, mid, new Vector2(0, 278), new Vector2(1220, 56), f, TextAnchor.MiddleLeft);
+        Ui.Rect("Line", screen, Phosphor, mid, new Vector2(0, 240), new Vector2(1220, 3));
+
+        RectTransform left = Frame(screen, new Vector2(-280, -60), new Vector2(620, 520));
+        Text tab = Ui.Label(left, "", 36, Phosphor, mid, new Vector2(0, 218), new Vector2(560, 50), f, TextAnchor.MiddleLeft);
+        Ui.Rect("Line", left, Phosphor, mid, new Vector2(0, 186), new Vector2(614, 3));
+        Text body = Ui.Label(left, "", 26, Phosphor, mid, new Vector2(0, -10), new Vector2(560, 370), f, TextAnchor.UpperLeft);
+        Ui.Rect("Line", left, Phosphor, mid, new Vector2(0, -205), new Vector2(614, 3));
+        Text pageNo = Ui.Label(left, "", 24, Phosphor, mid, new Vector2(-110, -232), new Vector2(340, 40), f, TextAnchor.MiddleLeft);
+        void Show()
+        {
+            tab.text = page == 0 ? "簡介" : "操作";
+            body.text = "> " + (page == 0 ? g.HowTo : g.Controls).Replace("\n", "\n\n> ");
+            pageNo.text = $"頁次：{page + 1} / 2";
+        }
+        Ui.Button(left, "◀", Crt, Phosphor, new Vector2(180, -232), new Vector2(70, 40), f, () => { page = 0; Show(); });
+        Ui.Button(left, "▶", Crt, Phosphor, new Vector2(260, -232), new Vector2(70, 40), f, () => { page = 1; Show(); });
+        Show();
+
+        Ui.Label(screen, $"關卡 {lv.id}", 26, Phosphor, mid, new Vector2(360, 160), new Vector2(460, 40), f, TextAnchor.MiddleLeft);
+        Ui.Label(screen, lv.name, 34, Phosphor, mid, new Vector2(360, 110), new Vector2(460, 50), f, TextAnchor.MiddleLeft);
+        Ui.Label(screen, $"限時 {lv.seconds:0} 秒", 26, Phosphor, mid, new Vector2(360, 55), new Vector2(460, 40), f, TextAnchor.MiddleLeft);
+        Ui.Rect("Ready Frame", screen, Phosphor, mid, new Vector2(360, -120), new Vector2(460, 110));
+        Ui.Button(screen, "準 備 完 成", Crt, Phosphor, new Vector2(360, -120), new Vector2(450, 100), f, () => go = true).GetComponentInChildren<Text>().fontSize = 40;
+
+        WaitingContinue = true;
+        while (!go && WaitingContinue) yield return null;
+        WaitingContinue = false;
+        Destroy(screen.parent.gameObject);
+    }
+
+    // 框：外面一層亮琥珀當邊線，回傳裡面的深色底（子物件放這裡）
+    static RectTransform Frame(Transform parent, Vector2 pos, Vector2 size)
+    {
+        RectTransform border = Ui.Rect("Frame", parent, Phosphor, new Vector2(0.5f, 0.5f), pos, size);
+        return Ui.Rect("Inside", border, Crt, new Vector2(0.5f, 0.5f), Vector2.zero, size - new Vector2(6, 6));
+    }
+
     // 大卡片：標題＋一段文字＋一或兩顆按鈕（第二顆按鈕給「跳過」用）
     IEnumerator Card(string title, string body, string button, Action after = null, string button2 = null, Action click1 = null, Action click2 = null)
     {
@@ -461,7 +627,7 @@ public class CampaignDirector : MonoBehaviour
         if (Now != Phase.Result && Now != Phase.Ending) Now = Phase.Card;
         bool go = false;
         GameObject card = Ui.Rect("Card", ui.transform, new Color(0.07f, 0.07f, 0.09f, 0.9f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1100, 660)).gameObject;
-        Ui.Label(card.transform, title, 44, Gold, new Vector2(0.5f, 1), new Vector2(0, -40), new Vector2(1000, 60), DayManager.UiFont, TextAnchor.UpperCenter);
+        Ui.Label(card.transform, title, 44, Gold, new Vector2(0.5f, 1), new Vector2(0, -40), new Vector2(1000, 60), DayManager.TitleFont, TextAnchor.UpperCenter);
         Ui.Label(card.transform, body, 28, Color.white, new Vector2(0.5f, 1), new Vector2(0, -125), new Vector2(980, 420), DayManager.UiFont, TextAnchor.UpperLeft);
         float x = button2 == null ? 0 : -200;
         Ui.Button(card.transform, button, Gold, Ink, new Vector2(x, -260), new Vector2(360, 80), DayManager.UiFont, () => { click1?.Invoke(); go = true; });

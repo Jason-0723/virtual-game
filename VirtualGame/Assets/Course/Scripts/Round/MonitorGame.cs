@@ -17,14 +17,23 @@ public abstract class MonitorGame : MonoBehaviour
 
     public bool Running => running;
     public abstract string Title { get; }
+    public abstract string HowTo { get; }    // 開始前的「怎麼玩」卡片：簡介頁
+    public virtual string Controls => "滑鼠左鍵　點選螢幕上的東西";   // 「怎麼玩」卡片：操作頁
+    public Action mistake;                   // 點錯時通知導演（跳加油的話）
+    protected void Oops() => mistake?.Invoke();
+    public Action<int> countdown;            // 剩 10 秒起，每跳一秒通知導演（倒數音效）
+    int lastSec;
 
     public void Begin(int difficulty, float seconds, Action<int, string> done)
     {
         Clear();
+        status.font = F;   // 場景裡烤的是手寫體，換成內文字體並拿掉加粗疊影
+        if (status.TryGetComponent(out ThickText thick)) thick.enabled = false;
         this.difficulty = difficulty;
         until = Time.time + seconds;
         onDone = done;
         running = true;
+        lastSec = -1;
         Setup();
     }
 
@@ -39,7 +48,10 @@ public abstract class MonitorGame : MonoBehaviour
     void Update()
     {
         if (!running) return;
-        status.text = $"{Goal()}　　剩 {Mathf.CeilToInt(Mathf.Max(0, Left))} 秒";
+        int sec = Mathf.CeilToInt(Mathf.Max(0, Left));
+        status.text = $"{Goal()}　　剩 {sec} 秒";
+        if (sec <= 10 && sec > 0 && sec != lastSec) countdown?.Invoke(sec);
+        lastSec = sec;
         Tick();
         if (running && Left <= 0) TimeUp();
     }
@@ -65,13 +77,20 @@ public abstract class MonitorGame : MonoBehaviour
     protected RectTransform Box(Color c, Vector2 pos, Vector2 size, Transform parent = null) =>
         Ui.Rect("Box", parent ? parent : area, c, new Vector2(0.5f, 0.5f), pos, size);
 
-    protected Text Label(string text, int size, Color c, Vector2 pos, Vector2 box, Transform parent = null, TextAnchor align = TextAnchor.MiddleCenter) =>
-        Ui.Label(parent ? parent : area, text, size, c, new Vector2(0.5f, 0.5f), pos, box, F, align);
+    // 字放大 1.2 倍；框塞不下時自動縮回，最小到原本的大小
+    protected Text Label(string text, int size, Color c, Vector2 pos, Vector2 box, Transform parent = null, TextAnchor align = TextAnchor.MiddleCenter)
+    {
+        Text t = Ui.Label(parent ? parent : area, text, Mathf.RoundToInt(size * 1.2f), c, new Vector2(0.5f, 0.5f), pos, box, F, align);
+        t.resizeTextForBestFit = true;
+        t.resizeTextMinSize = size;
+        t.resizeTextMaxSize = t.fontSize;
+        return t;
+    }
 
     protected Button Btn(string text, Color bg, Color fg, Vector2 pos, Vector2 size, Action click, Transform parent = null)
     {
         Button b = Ui.Button(parent ? parent : area, text, bg, fg, pos, size, F, () => click());
-        b.GetComponentInChildren<Text>().fontSize = 24;
+        b.GetComponentInChildren<Text>().fontSize = 28;
         return b;
     }
 

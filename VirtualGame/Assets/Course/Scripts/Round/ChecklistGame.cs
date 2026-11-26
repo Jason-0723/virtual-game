@@ -7,6 +7,8 @@ using UnityEngine.UI;
 public class ChecklistGame : MonitorGame
 {
     public override string Title => "上線前檢查";
+    public override string HowTo => "上線前的步驟按鈕被打亂了，照正確的順序一個一個點：\n備份 → 請人檢查 → 跑測試 → 通知大家 → 上線 → 觀察。\n點錯順序會扣分。";
+    public override string Controls => "滑鼠左鍵　照順序點步驟按鈕";
 
     static readonly string[] Steps = { "備份資料庫", "請同事檢查", "跑自動測試", "通知客服和業務", "按下上線", "盯著錯誤通知" };
 
@@ -50,7 +52,7 @@ public class ChecklistGame : MonitorGame
             done.text = string.Join(" → ", steps.GetRange(0, next));
             if (next >= steps.Count) Finish(mistakes == 0 ? 3 : mistakes <= 2 ? 2 : 1, $"照順序做完了！點錯 {mistakes} 次");
         }
-        else mistakes++;
+        else { mistakes++; Oops(); }
     }
 
     protected override string Goal() => $"完成 {next} / {steps.Count} 步　點錯 {mistakes} 次";

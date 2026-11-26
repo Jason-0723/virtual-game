@@ -10,6 +10,7 @@ public class SortGame : MonitorGame
 {
     public bool phishing;   // false＝訊息分類、true＝釣魚信
     public override string Title => phishing ? "釣魚信大考驗" : "訊息分類";
+    public override string HowTo => phishing ? "電子郵件會一封封出現。\n看清楚寄件人和連結，在時間內判斷它是「安全」還是「可疑」。\n要你輸入密碼、催你趕快點連結的，通常都是釣魚信。" : "Slack 訊息會一則則出現。\n在時間內決定要「馬上處理」還是「晚點再說」。\n上線出問題、客人受影響的要馬上處理。";
 
     struct Card { public string text; public int answer; }
 
@@ -47,6 +48,7 @@ public class SortGame : MonitorGame
     int index, correct;
     float cardUntil;
 
+    public override string Controls => phishing ? "滑鼠左鍵　點「安全」或「可疑」" : "滑鼠左鍵　點「馬上處理」或「晚點再說」";
     string[] Choices => phishing ? new[] { "安全", "可疑" } : new[] { "馬上處理", "晚點再說" };
 
     protected override void Setup()
@@ -83,7 +85,7 @@ public class SortGame : MonitorGame
     void Answer(int k)
     {
         if (!Running) return;
-        if (k == deck[index].answer) correct++;
+        if (k == deck[index].answer) correct++; else Oops();
         index++;
         if (index >= deck.Count) { Done(); return; }
         Show();

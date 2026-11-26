@@ -6,6 +6,8 @@ using UnityEngine.UI;
 public class BackupGame : MonitorGame
 {
     public override string Title => "搶救備份";
+    public override string HowTo => "硬碟快壞了，檔案會一個個冒出來，幾秒後就消失。\n趁還在的時候點下重要的檔案救起來。\n小心不要點到病毒。";
+    public override string Controls => "滑鼠左鍵　點重要的檔案把它救起來\n病毒檔案　不要點";
 
     static readonly string[] Good = { "訂單資料", "客戶名單", "菜單照片", "本月財報", "合約掃描", "員工通訊錄", "優惠券設定", "外送員名單" };
     static readonly string[] Bad = { "免費加速器.exe", "中獎通知.zip", "不明檔案.scr", "破解版.exe" };
@@ -50,7 +52,7 @@ public class BackupGame : MonitorGame
         if (!Running) return;
         int i = files.FindIndex(f => f.r == r);
         if (i < 0) return;
-        if (files[i].good) saved++; else mistakes++;
+        if (files[i].good) saved++; else { mistakes++; Oops(); }
         Destroy(r.gameObject);
         files.RemoveAt(i);
         if (saved >= need) Finish(mistakes == 0 ? 3 : mistakes <= 2 ? 2 : 1, $"救回 {saved} 個檔案，點到病毒 {mistakes} 次");

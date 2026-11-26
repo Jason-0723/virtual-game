@@ -1,7 +1,7 @@
 using UnityEngine;
 
 // 用程式產生的音效：不用下載音效檔
-// 皮鞋聲、鍵盤聲、冷氣嗡嗡聲、Slack 的「叮」
+// 皮鞋聲、冷氣嗡嗡聲、Slack 的「叮」、點錯的「嗶嗶」、倒數的「滴」
 public static class ProceduralAudio
 {
     const int Rate = 44100;
@@ -25,13 +25,17 @@ public static class ProceduralAudio
         return env * (0.6f * Mathf.Sin(2 * Mathf.PI * 140f * local) + 0.4f * ((float)r.NextDouble() * 2 - 1));
     });
 
-    // 遠處同事打字：隨機的短「答」聲，3 秒循環
-    public static AudioClip Keyboard() => Make("Keyboard", 3f, (t, r) =>
-    {
-        float slot = t % 0.09f;
-        bool hit = Mathf.PerlinNoise(Mathf.Floor(t / 0.09f) * 0.73f, 3.1f) > 0.45f;
-        return hit ? Mathf.Exp(-slot * 400f) * ((float)r.NextDouble() * 2 - 1) * 0.5f : 0f;
-    });
+    // 點錯：低沉的方波「噗」，0.3 秒內淡掉
+    public static AudioClip Buzz() => Make("Buzz", 0.3f, (t, r) =>
+        0.3f * Mathf.Sign(Mathf.Sin(2 * Mathf.PI * 140f * t)) * Mathf.Exp(-t * 9f));
+
+    // 倒數：短促的「滴」；最後 3 秒用高一點的音
+    public static AudioClip Tick(bool high) => Make(high ? "TickHigh" : "Tick", 0.12f, (t, r) =>
+        0.5f * Mathf.Sin(2 * Mathf.PI * (high ? 1500f : 1000f) * t) * Mathf.Exp(-t * 40f));
+
+    // 按鈕／按鍵：很短的「喀」
+    public static AudioClip Click() => Make("Click", 0.05f, (t, r) =>
+        0.4f * Mathf.Sin(2 * Mathf.PI * 1800f * t) * Mathf.Exp(-t * 120f));
 
     // 冷氣和電腦風扇的低沉嗡嗡聲：低頻正弦＋很小的雜音，2 秒循環（頻率取整數倍，接縫才不會喀一聲）
     public static AudioClip Hum() => Make("Hum", 2f, (t, r) =>

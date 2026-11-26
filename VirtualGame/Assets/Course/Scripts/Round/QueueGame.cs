@@ -6,6 +6,8 @@ using UnityEngine.UI;
 public class QueueGame : MonitorGame
 {
     public override string Title => "先來先服務（佇列）";
+    public override string HowTo => "先來的先服務。客人身上有號碼牌，散在店裡。\n每次都要點號碼最小（最早來）的那位，點錯就是插隊。";
+    public override string Controls => "滑鼠左鍵　點號碼最小的客人";
 
     readonly List<(int no, Button b)> waiting = new List<(int, Button)>();
     int nextNo, served, mistakes, need;
@@ -47,7 +49,7 @@ public class QueueGame : MonitorGame
     {
         if (!Running) return;
         int first = waiting[0].no;   // 清單照到店順序排，第一個就是最早來的
-        if (no != first) { mistakes++; hint.text = $"{first} 號比較早來，他不高興了！"; return; }
+        if (no != first) { mistakes++; Oops(); hint.text = $"{first} 號比較早來，他不高興了！"; return; }
         Destroy(waiting[0].b.gameObject);
         waiting.RemoveAt(0);
         hint.text = "";

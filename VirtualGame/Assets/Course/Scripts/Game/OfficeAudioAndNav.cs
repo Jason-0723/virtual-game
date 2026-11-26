@@ -3,7 +3,7 @@ using UnityEngine;
 
 // 開場時：
 // 1. 烘焙 NavMesh（主管巡邏要用；場景是程式產生的，所以執行時烘焙，不另存檔）再讓主管出場
-// 2. 放辦公室環境音：冷氣嗡嗡聲（2D）、同事座位的打字聲（3D，走近才聽得清楚）
+// 2. 放辦公室環境音：冷氣嗡嗡聲（2D）
 public class OfficeAudioAndNav : MonoBehaviour
 {
     public NavMeshSurface surface;
@@ -21,12 +21,6 @@ public class OfficeAudioAndNav : MonoBehaviour
     {
         hum.clip = ProceduralAudio.Hum();
         hum.Play();
-        AudioClip keys = ProceduralAudio.Keyboard();
-        foreach (AudioSource k in keyboards)
-        {
-            k.clip = keys;
-            k.time = Random.Range(0f, keys.length);   // 每個人從不同地方開始，才不會同步
-            k.Play();
-        }
+        // 同事的打字聲拿掉了：座位就在旁邊，太吵（keyboards 留著，場景裡還有參照）
     }
 }

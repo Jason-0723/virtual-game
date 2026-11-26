@@ -7,6 +7,8 @@ using UnityEngine.UI;
 public class VariableGame : MonitorGame
 {
     public override string Title => "變數是什麼";
+    public override string HowTo => "變數就像一個貼了名字的盒子，程式會一行一行改掉盒子裡的數字。\n看完程式，選出盒子裡最後的數字。";
+    public override string Controls => "滑鼠左鍵　點你算出來的數字";
 
     int rounds, index, correct, answer;
     readonly List<Button> buttons = new List<Button>();
@@ -56,7 +58,7 @@ public class VariableGame : MonitorGame
     void Answer(int o)
     {
         if (!Running) return;
-        if (o == answer) correct++;
+        if (o == answer) correct++; else Oops();
         hint.text = o == answer ? "對！變數就是會被改來改去的盒子。" : $"不對，最後是 {answer}";
         if (++index >= rounds) Done(); else Next();
     }

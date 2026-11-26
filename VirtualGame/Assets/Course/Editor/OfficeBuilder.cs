@@ -535,7 +535,7 @@ public static class OfficeBuilder
         canvasGo.GetComponent<Canvas>().pixelPerfect = true;   // 中文小字比較銳利
         CanvasScaler scaler = canvasGo.GetComponent<CanvasScaler>();
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-        scaler.referenceResolution = new Vector2(1920, 1080);
+        scaler.referenceResolution = new Vector2(1600, 900);   // 比 1920×1080 小 = 整個畫面 UI 放大 1.2 倍
         scaler.matchWidthOrHeight = 0.5f;
         new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
         Transform root = canvasGo.transform;

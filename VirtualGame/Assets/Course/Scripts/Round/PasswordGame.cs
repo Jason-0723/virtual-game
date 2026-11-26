@@ -6,6 +6,8 @@ using UnityEngine;
 public class PasswordGame : MonitorGame
 {
     public override string Title => "設定強密碼";
+    public override string HowTo => "每一題有三個密碼，選最安全的那一個。\n安全的密碼要夠長、混合不同種類的字元，\n而且不要用生日、名字這種別人猜得到的東西。";
+    public override string Controls => "滑鼠左鍵　點最安全的那個密碼";
 
     // 每回合：最強的放第一個（顯示時會打亂）
     static readonly string[][] Rounds =
@@ -54,7 +56,7 @@ public class PasswordGame : MonitorGame
     void Answer(bool right)
     {
         if (!Running) return;
-        if (right) correct++;
+        if (right) correct++; else Oops();
         hint.text = right ? "對！越長越亂越安全。" : $"不對，最安全的是「{rounds[index][0]}」";
         index++;
         if (index >= rounds.Count) { Done(); return; }

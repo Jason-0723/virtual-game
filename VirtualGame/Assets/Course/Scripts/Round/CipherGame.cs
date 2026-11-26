@@ -6,6 +6,8 @@ using UnityEngine.UI;
 public class CipherGame : MonitorGame
 {
     public override string Title => "破解密碼訊息";
+    public override string HowTo => "每個英文字母都往後移了幾格。\n按 ◀ ▶ 轉動密碼輪，把字移回來。\n看出原本的單字後就送出。";
+    public override string Controls => "◀ ▶　　　轉動密碼輪\n「就是這個字！」　看懂單字後送出";
 
     static readonly string[] Words = { "PIZZA", "COFFEE", "BURGER", "NOODLE", "SUSHI", "PASTA", "SALAD", "CAKE", "TACO", "RAMEN" };
     int rounds, index, mistakes, key, shift;
@@ -61,7 +63,7 @@ public class CipherGame : MonitorGame
     void Submit()
     {
         if (!Running) return;
-        if (Shift(secret, -shift) != word) { mistakes++; hint.text = "這還不是一個看得懂的字"; return; }
+        if (Shift(secret, -shift) != word) { mistakes++; Oops(); hint.text = "這還不是一個看得懂的字"; return; }
         hint.text = $"破解了！密鑰是 {key}";
         if (++index >= rounds) Finish(mistakes == 0 ? 3 : mistakes <= 2 ? 2 : 1, $"破解 {rounds} 則訊息，猜錯 {mistakes} 次");
         else Next();

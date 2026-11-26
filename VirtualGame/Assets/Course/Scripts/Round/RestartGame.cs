@@ -7,6 +7,8 @@ using UnityEngine.UI;
 public class RestartGame : MonitorGame
 {
     public override string Title => "照順序重啟伺服器";
+    public override string HowTo => "六台伺服器的燈會照某個順序閃一次。\n記住順序，再照同樣的順序點下去。\n一共三回合，一回合比一回合長。";
+    public override string Controls => "先看　　　記住燈閃的順序\n滑鼠左鍵　照同樣順序點伺服器";
 
     static readonly string[] Names = { "資料庫", "快取", "後端", "網站", "付款", "通知" };
 
@@ -69,7 +71,7 @@ public class RestartGame : MonitorGame
         if (k != seq[pos])
         {
             lights[k].color = Red;
-            hint.text = $"順序錯了！應該是「{Names[seq[pos]]}」";
+            hint.text = $"順序錯了！應該是「{Names[seq[pos]]}」"; Oops();
             NextRoundOrFinish();
             return;
         }

@@ -7,6 +7,8 @@ using UnityEngine.UI;
 public class PlanGame : MonitorGame
 {
     public override string Title => "排今天的工作";
+    public override string HowTo => "今天的工作比時間多，只能挑幾件做。\n點工作來選或取消，總時數不能超過今天的時間。\n挑出 ★ 加起來最多的組合，按「就這樣決定」交出。";
+    public override string Controls => "滑鼠左鍵　點工作來選／取消\n「就這樣決定」　交出";
 
     static readonly (string name, int hours, int value)[] All =
     {

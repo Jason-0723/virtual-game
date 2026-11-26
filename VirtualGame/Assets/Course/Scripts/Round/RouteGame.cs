@@ -7,6 +7,8 @@ using UnityEngine.UI;
 public class RouteGame : MonitorGame
 {
     public override string Title => "接通網路";
+    public override string HowTo => "從左邊的「客人」一格一格點到右邊的「伺服器」，把網路接通。\n只能點路線最後一格旁邊的格子，避開紅色斷線的格子。\n點路線的最後一格可以退回。路越短星星越多。";
+    public override string Controls => "滑鼠左鍵　點路線最後一格旁邊的格子\n　　　　　點路線最後一格＝退回一步";
 
     const int W = 9, H = 5;
     readonly Vector2Int start = new Vector2Int(0, 2), goal = new Vector2Int(W - 1, 2);

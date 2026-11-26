@@ -7,6 +7,8 @@ using UnityEngine.UI;
 public class RobotGame : MonitorGame
 {
     public override string Title => "寫程式給外送機器人";
+    public override string HowTo => "先用 ↑ ↓ ← → 排好一串指令，再按「執行」。\n外送機器人會照著指令走，要剛好停在客人那一格。\n機器人只會照指令做，撞牆、走過頭都不會自己修正。";
+    public override string Controls => "↑ ↓ ← →　點按鈕排一串指令\n「清除」　　排錯了清掉重排\n「執行 ▶」　讓機器人照指令走";
 
     const int W = 7, H = 4;
     static readonly Vector2Int[] Dirs = { Vector2Int.down, Vector2Int.up, Vector2Int.left, Vector2Int.right };   // 畫面上的 ↑ 是 y-1
@@ -98,13 +100,13 @@ public class RobotGame : MonitorGame
                 bool best = program.Count == shortest;
                 Finish(tries == 1 ? (best ? 3 : 2) : tries <= 3 ? 2 : 1, $"送到了！用了 {program.Count} 個指令（最少 {shortest} 個），試了 {tries} 次");
             }
-            else { hint.text = "沒停在客人那格"; robot = Vector2Int.zero; Paint(); }
+            else { hint.text = "沒停在客人那格"; Oops(); robot = Vector2Int.zero; Paint(); }
             return;
         }
         Vector2Int n = robot + Dirs[program[step]];
         if (n.x < 0 || n.y < 0 || n.x >= W || n.y >= H || walls.Contains(n))
         {
-            hint.text = $"第 {step + 1} 個指令撞到了！";
+            hint.text = $"第 {step + 1} 個指令撞到了！"; Oops();
             step = -1; robot = Vector2Int.zero; Paint();
             return;
         }

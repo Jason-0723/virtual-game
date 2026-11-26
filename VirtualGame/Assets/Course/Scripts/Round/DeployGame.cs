@@ -7,6 +7,8 @@ using UnityEngine.UI;
 public class DeployGame : MonitorGame
 {
     public override string Title => "按下上線鍵";
+    public override string HowTo => "游標會在軌道上來回跑。\n停在綠色區域時按「上線！」（或空白鍵）。\n成功 3 次過關，失敗 3 次就翻車。";
+    public override string Controls => "滑鼠左鍵　點「上線！」\n空白鍵　　也可以上線";
 
     RectTransform zone, cursor;
     Text lights;
@@ -53,7 +55,7 @@ public class DeployGame : MonitorGame
     void Press()
     {
         if (!Running) return;
-        if (InZone) { hits++; NewZone(); } else fails++;
+        if (InZone) { hits++; NewZone(); } else { fails++; Oops(); }
         Light();
         if (hits >= 3) Finish(fails == 0 ? 3 : fails == 1 ? 2 : 1, $"上線成功！失敗了 {fails} 次");
         else if (fails >= 3) Finish(0, "連續失敗，網站在上線那一刻掛了");

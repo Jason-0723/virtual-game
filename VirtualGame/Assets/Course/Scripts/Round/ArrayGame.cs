@@ -6,6 +6,8 @@ using UnityEngine.UI;
 public class ArrayGame : MonitorGame
 {
     public override string Title => "陣列從 0 開始數";
+    public override string HowTo => "置物櫃排成一排，編號從 0 開始數。\n「外送單[3]」是第 4 格，不是第 3 格！\n點出題目要的那一格。前兩題櫃子下面有編號，之後要自己數。";
+    public override string Controls => "滑鼠左鍵　點題目要的那一格置物櫃";
 
     const int N = 8;
     int rounds, index, correct, mistakes, ask;
@@ -41,7 +43,7 @@ public class ArrayGame : MonitorGame
     {
         if (!Running) return;
         if (k == ask) { correct++; hint.text = $"對！[{ask}] 是第 {ask + 1} 格。"; }
-        else { mistakes++; hint.text = $"不對，[{ask}] 是從 0 數起的第 {ask + 1} 格"; }
+        else { mistakes++; Oops(); hint.text = $"不對，[{ask}] 是從 0 數起的第 {ask + 1} 格"; }
         if (++index >= rounds) Done(); else Next();
     }
 

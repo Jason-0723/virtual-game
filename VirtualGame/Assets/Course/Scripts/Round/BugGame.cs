@@ -6,6 +6,8 @@ using UnityEngine.UI;
 public class BugGame : MonitorGame
 {
     public override string Title => "抓蟲大作戰";
+    public override string HowTo => "App 畫面上有蟲在爬，用滑鼠點掉牠們。\n時間內抓到足夠的數量就過關。";
+    public override string Controls => "滑鼠左鍵　點蟲把牠抓掉";
 
     readonly List<RectTransform> bugs = new List<RectTransform>();
     readonly Dictionary<RectTransform, Vector2> targets = new Dictionary<RectTransform, Vector2>();

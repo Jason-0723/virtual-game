@@ -5,6 +5,8 @@ using UnityEngine.UI;
 public class BinaryGame : MonitorGame
 {
     public override string Title => "二進位燈泡";
+    public override string HowTo => "五顆燈泡分別代表 16、8、4、2、1。\n點燈泡開或關，打開的數字加起來要剛好等於目標數字。";
+    public override string Controls => "滑鼠左鍵　點燈泡開／關";
 
     static readonly int[] Values = { 16, 8, 4, 2, 1 };
     readonly bool[] on = new bool[5];

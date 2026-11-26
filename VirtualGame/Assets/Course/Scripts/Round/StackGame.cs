@@ -7,6 +7,8 @@ using UnityEngine.UI;
 public class StackGame : MonitorGame
 {
     public override string Title => "疊餐盒（堆疊）";
+    public override string HowTo => "餐盒照 1、2、3⋯⋯ 的順序從廚房出來，只能疊在桌上。\n用「疊上去」和「拿最上面」兩個按鈕，照外送員要的順序交出去。\n只能拿最上面那個！\n訣竅：要的那盒還沒出來就一直疊，最上面剛好是要的就拿走。\n拿錯的話，餐盒全部退回廚房，從頭來。";
+    public override string Controls => "「疊上去 ⬆」　廚房的下一盒疊到桌上\n「拿最上面 ➜」　最上面那盒交給外送員\n拿錯了　　　全部退回廚房，從頭來";
 
     int n, nextIn, outIndex, mistakes;
     readonly List<int> stack = new List<int>(), target = new List<int>();
@@ -29,7 +31,7 @@ public class StackGame : MonitorGame
         kitchen = Label("", 28, Ink, new Vector2(-300, 70), new Vector2(260, 80));
         Label("桌上的疊（上面在上）", 20, Ink, new Vector2(0, 125), new Vector2(260, 30));
         Box(new Color32(0xdd, 0xd5, 0xc4, 255), new Vector2(0, -10), new Vector2(150, 230));
-        pile = Label("", 28, Ink, new Vector2(0, -10), new Vector2(140, 220), null, TextAnchor.LowerCenter);
+        pile = Label("", 22, Ink, new Vector2(0, -10), new Vector2(140, 220), null, TextAnchor.LowerCenter);
         Label("外送員要的順序", 20, Ink, new Vector2(300, 125), new Vector2(240, 30));
         wanted = Label("", 28, Ink, new Vector2(300, 70), new Vector2(280, 80));
         Btn("疊上去 ⬆", Paper, Ink, new Vector2(-300, -60), new Vector2(200, 64), Push);
@@ -43,9 +45,9 @@ public class StackGame : MonitorGame
         string k = "";
         for (int i = nextIn; i <= n; i++) k += $"[{i}] ";
         kitchen.text = k == "" ? "（出完了）" : k;
-        string p = "";
-        for (int i = stack.Count - 1; i >= 0; i--) p += $"[{stack[i]}]\n";
-        pile.text = p;
+        var p = new List<string>();
+        for (int i = stack.Count - 1; i >= 0; i--) p.Add($"[{stack[i]}]");
+        pile.text = string.Join("\n", p);
         string w = "";
         for (int i = 0; i < target.Count; i++) w += i < outIndex ? "✔ " : $"{target[i]} ";
         wanted.text = w;
@@ -65,7 +67,14 @@ public class StackGame : MonitorGame
         if (!Running) return;
         if (stack.Count == 0) { hint.text = "桌上沒有餐盒"; return; }
         int top = stack[stack.Count - 1];
-        if (top != target[outIndex]) { mistakes++; hint.text = $"最上面是 [{top}]，外送員要的是 {target[outIndex]}"; return; }
+        if (top != target[outIndex])
+        {
+            mistakes++; Oops();
+            hint.text = $"最上面是 [{top}]，外送員要的是 {target[outIndex]}：餐盒全部退回廚房，從頭來";
+            nextIn = 1; outIndex = 0; stack.Clear();
+            Show();
+            return;
+        }
         stack.RemoveAt(stack.Count - 1);
         outIndex++;
         hint.text = "";

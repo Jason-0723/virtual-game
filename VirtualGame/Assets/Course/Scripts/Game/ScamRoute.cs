@@ -66,7 +66,7 @@ public class ScamRoute : MonoBehaviour
         ad = Ui.Rect("Ad", transform, new Color32(0x0f, 0x3d, 0x6e, 250), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(4000, 3000)).gameObject;
         RectTransform card = Ui.Rect("Card", ad.transform, new Color32(0xff, 0xd2, 0x3f, 255), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1100, 680));
         Ui.Label(card, "廣告", 22, new Color32(0x55, 0x55, 0x55, 255), new Vector2(0, 1), new Vector2(20, -14), new Vector2(200, 30), f, TextAnchor.UpperLeft);
-        Ui.Label(card, "海外頂尖科技園區・急徵 C# 工程師", 40, new Color32(0x0f, 0x3d, 0x6e, 255), new Vector2(0.5f, 0.5f), new Vector2(0, 230), new Vector2(1000, 60), f, TextAnchor.MiddleCenter);
+        Ui.Label(card, "海外頂尖科技園區・急徵 C# 工程師", 40, new Color32(0x0f, 0x3d, 0x6e, 255), new Vector2(0.5f, 0.5f), new Vector2(0, 230), new Vector2(1000, 60), DayManager.TitleFont, TextAnchor.MiddleCenter);
         Ui.Label(card, "年薪 300 萬", 110, new Color32(0xc2, 0x1f, 0x1f, 255), new Vector2(0.5f, 0.5f), new Vector2(0, 100), new Vector2(1000, 140), f, TextAnchor.MiddleCenter);
         Ui.Label(card, "免經驗　不加班　包機票　包住宿\n被開除也沒關係，我們只看潛力！", 34, new Color32(0x1f, 0x20, 0x1d, 255), new Vector2(0.5f, 0.5f), new Vector2(0, -40), new Vector2(1000, 120), f, TextAnchor.MiddleCenter);
         Ui.Label(card, "名額只剩 3 位", 26, new Color32(0xc2, 0x1f, 0x1f, 255), new Vector2(0.5f, 0.5f), new Vector2(0, -130), new Vector2(1000, 40), f, TextAnchor.MiddleCenter);

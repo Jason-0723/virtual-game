@@ -7,6 +7,8 @@ using UnityEngine.UI;
 public class DiffGame : MonitorGame
 {
     public override string Title => "設計稿找不同";
+    public override string HowTo => "左邊是設計稿，右邊是做出來的畫面。\n找出右邊和設計稿不一樣的地方（顏色、文字、價格），點在右邊。\n點錯會記一次。";
+    public override string Controls => "滑鼠左鍵　點右邊畫面跟設計稿不一樣的地方";
 
     class El { public string name, text; public Vector2 pos, size; public Color bg, fg; public string altText; public Color altBg; }
 
@@ -66,7 +68,7 @@ public class DiffGame : MonitorGame
             o.effectColor = Green; o.effectDistance = new Vector2(5, -5);
             if (found.Count == diffs.Count) Finish(misses == 0 ? 3 : misses <= 2 ? 2 : 1, $"找到全部 {diffs.Count} 個不同，點錯 {misses} 次");
         }
-        else misses++;
+        else { misses++; Oops(); }
     }
 
     protected override string Goal() => $"找到 {found.Count} / {diffs.Count} 個不同（點錯 {misses} 次）";

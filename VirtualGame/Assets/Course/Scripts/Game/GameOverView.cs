@@ -19,8 +19,8 @@ public class GameOverView : MonoBehaviour
         Font font = DayManager.UiFont;
 
         panel = Ui.Rect("GameOver", transform, new Color(0.12f, 0.02f, 0.02f, 0.92f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(4000, 3000)).gameObject;
-        Ui.Label(panel.transform, "GAME OVER", 30, new Color32(0xe0, 0x6a, 0x50, 255), new Vector2(0.5f, 0.5f), new Vector2(0, 330), new Vector2(1200, 50), font, TextAnchor.MiddleCenter);
-        Ui.Label(panel.transform, title, 64, Color.white, new Vector2(0.5f, 0.5f), new Vector2(0, 250), new Vector2(1200, 90), font, TextAnchor.MiddleCenter);
+        Ui.Label(panel.transform, "GAME OVER", 30, new Color32(0xe0, 0x6a, 0x50, 255), new Vector2(0.5f, 0.5f), new Vector2(0, 330), new Vector2(1200, 50), DayManager.TitleFont, TextAnchor.MiddleCenter);
+        Ui.Label(panel.transform, title, 64, Color.white, new Vector2(0.5f, 0.5f), new Vector2(0, 250), new Vector2(1200, 90), DayManager.TitleFont, TextAnchor.MiddleCenter);
         Ui.Label(panel.transform, reason, 28, new Color(1, 1, 1, 0.85f), new Vector2(0.5f, 0.5f), new Vector2(0, 40), new Vector2(1100, 300), font, TextAnchor.MiddleCenter);
 
         Ui.Button(panel.transform, "重來這一天", new Color(0.9f, 0.9f, 0.88f), new Color32(0x1f, 0x20, 0x1d, 255), new Vector2(-260, -230), new Vector2(420, 90), font, Retry);

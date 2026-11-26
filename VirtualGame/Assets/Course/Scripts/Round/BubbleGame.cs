@@ -7,6 +7,8 @@ using UnityEngine.UI;
 public class BubbleGame : MonitorGame
 {
     public override string Title => "排序：一次換兩個";
+    public override string HowTo => "把店家評分從低排到高。\n每次只能點相鄰的兩個來交換。\n只在「左邊比右邊大」時才換，次數就會最少。";
+    public override string Controls => "滑鼠左鍵　點兩根柱子中間的「⇄」交換它們";
 
     readonly List<int> values = new List<int>();
     readonly List<(RectTransform bar, Text label)> bars = new List<(RectTransform, Text)>();

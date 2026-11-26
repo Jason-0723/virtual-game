@@ -7,6 +7,8 @@ using UnityEngine.UI;
 public class FirewallGame : MonitorGame
 {
     public override string Title => "擋下假流量";
+    public override string HowTo => "請求從左邊流向右邊的伺服器。\n點掉紅色的「攻擊」，讓綠色的真客人通過。\n點到真客人會把客人擋掉；伺服器負載滿了就掛。撐到時間結束就過關。";
+    public override string Controls => "滑鼠左鍵　點紅色的攻擊把它擋掉\n綠色客人　不要點，讓它通過";
 
     readonly List<(RectTransform r, bool attack)> packets = new List<(RectTransform, bool)>();
     float load, nextSpawn;
@@ -63,7 +65,7 @@ public class FirewallGame : MonitorGame
         if (!Running) return;
         int i = packets.FindIndex(p => p.r == r);
         if (i < 0) return;
-        if (packets[i].attack) blocked++; else wronged++;
+        if (packets[i].attack) blocked++; else { wronged++; Oops(); }
         Destroy(r.gameObject);
         packets.RemoveAt(i);
     }

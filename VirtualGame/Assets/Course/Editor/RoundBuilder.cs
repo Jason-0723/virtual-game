@@ -211,7 +211,7 @@ public static class RoundBuilder
         title.font = font; title.fontSize = 34; title.color = Color.white; title.alignment = TextAnchor.MiddleLeft; title.text = "  飯飯外送　測試版";
         ThickText.Apply(title);
         Text status = Child<Text>("Status", rt, new Vector2(900, 40), new Vector2(0, -250));
-        status.font = font; status.fontSize = 26; status.color = new Color32(0x23, 0x21, 0x1d, 255); status.alignment = TextAnchor.MiddleCenter;
+        status.font = font; status.fontSize = 30; status.color = new Color32(0x23, 0x21, 0x1d, 255); status.alignment = TextAnchor.MiddleCenter;
         ThickText.Apply(status);
         RectTransform area = new GameObject("Bug Area", typeof(RectTransform)).GetComponent<RectTransform>();
         area.SetParent(rt, false);

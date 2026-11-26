@@ -7,6 +7,8 @@ using UnityEngine.UI;
 public class TreeGame : MonitorGame
 {
     public override string Title => "在資料夾樹找檔案";
+    public override string HowTo => "電腦的資料夾就像一棵樹，從最上面一層一層點進去，找到題目要的檔案。\n先想一下檔案應該放在哪一類，就不用每個資料夾都打開。";
+    public override string Controls => "滑鼠左鍵　點資料夾進去、點檔案選它\n「⬅ 上一層」　退回上一層";
 
     // 根 → 3 個大類 → 各 3 個小類 → 各 2 個檔案
     static readonly (string name, (string name, string[] files)[] subs)[] Tree =

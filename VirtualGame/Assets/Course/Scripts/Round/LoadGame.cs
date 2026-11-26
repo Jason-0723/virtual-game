@@ -7,6 +7,8 @@ using UnityEngine.UI;
 public class LoadGame : MonitorGame
 {
     public override string Title => "晚餐尖峰分流";
+    public override string HowTo => "晚餐尖峰，訂單一直湧進來。\n點一台伺服器，就會把排最前面的訂單交給它。\n任何一台滿了、或排隊的訂單太多，就會當機。平均分配，撐到時間結束就過關。";
+    public override string Controls => "「伺服器 N」　把排最前面的訂單交給這一台";
 
     static readonly (string name, float load)[] Kinds = { ("便當", 18), ("披薩", 30), ("飲料", 10), ("團購", 45) };
     readonly List<(string name, float load)> queue = new List<(string, float)>();

@@ -6,6 +6,8 @@ using UnityEngine.UI;
 public class LoopGame : MonitorGame
 {
     public override string Title => "用迴圈畫圖案";
+    public override string HowTo => "不用一格一格畫。\n選「要重複的那一段」和「重複幾次」，按執行就會畫出整排。\n畫出跟題目一樣的圖案。";
+    public override string Controls => "滑鼠左鍵　選「重複的內容」和「重複幾次」\n「執行 ▶」　照你選的畫出來";
 
     static readonly string[] Bodies = { "■□", "●●▲", "★", "▲■■", "◆○", "■▲●" };
     int rounds, index, mistakes, count = 1;
@@ -67,7 +69,7 @@ public class LoopGame : MonitorGame
     void Run()
     {
         if (!Running || body == null) return;
-        if (Make() != target) { mistakes++; hint.text = "跟目標不一樣，再調整看看"; return; }
+        if (Make() != target) { mistakes++; Oops(); hint.text = "跟目標不一樣，再調整看看"; return; }
         hint.text = "";
         if (++index >= rounds) Finish(mistakes == 0 ? 3 : mistakes <= 2 ? 2 : 1, $"{rounds} 個圖案都做出來了，錯了 {mistakes} 次");
         else Next();

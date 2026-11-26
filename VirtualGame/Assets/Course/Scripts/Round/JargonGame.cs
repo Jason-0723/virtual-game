@@ -7,6 +7,8 @@ using UnityEngine.UI;
 public class JargonGame : MonitorGame
 {
     public override string Title => "工程師術語翻譯";
+    public override string HowTo => "左邊是工程師常講的詞，右邊是白話解釋。\n先點一個詞，再點它的意思，把它們配對起來。";
+    public override string Controls => "滑鼠左鍵　先點左邊的詞\n　　　　　再點右邊它的意思";
 
     static readonly string[,] Pairs =
     {
@@ -60,7 +62,7 @@ public class JargonGame : MonitorGame
     void Meaning(int m)
     {
         if (!Running || selected < 0 || !meanings[m].interactable) return;
-        if (m != selected) { mistakes++; hint.text = $"「{Pairs[selected, 0]}」不是這個意思，再想想"; return; }
+        if (m != selected) { mistakes++; Oops(); hint.text = $"「{Pairs[selected, 0]}」不是這個意思，再想想"; return; }
         Color done = new Color32(0xb8, 0xec, 0xc9, 255);
         foreach (Button b in new[] { terms[m], meanings[m] }) { b.interactable = false; b.GetComponent<Image>().color = done; }
         hint.text = $"對！{Pairs[m, 0]}＝{Pairs[m, 1]}";
