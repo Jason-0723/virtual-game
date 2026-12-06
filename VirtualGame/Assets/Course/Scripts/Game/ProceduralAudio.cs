@@ -71,6 +71,17 @@ public static class ProceduralAudio
         return n * 0.25f * Mathf.Clamp01(t / 3f) * (0.6f + 0.4f * Mathf.Sin(2 * Mathf.PI * 35f * t));
     });
 
+    // 雨聲：把雜音磨平（每一點都偏向前一點），變成沙沙的低頻雨聲，2 秒循環
+    public static AudioClip Rain()
+    {
+        float y = 0;
+        return Make("Rain", 2f, (t, r) =>
+        {
+            y = y * 0.85f + ((float)r.NextDouble() * 2 - 1) * 0.15f;
+            return 0.6f * y + 0.04f * ((float)r.NextDouble() * 2 - 1);
+        });
+    }
+
     // 鐵門關上：很低的一聲重擊
     public static AudioClip Thud() => Make("Thud", 1.2f, (t, r) =>
         Mathf.Exp(-t * 6f) * (0.8f * Mathf.Sin(2 * Mathf.PI * 45f * t) + 0.3f * ((float)r.NextDouble() * 2 - 1)));

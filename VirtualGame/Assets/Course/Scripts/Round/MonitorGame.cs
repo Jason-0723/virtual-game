@@ -44,6 +44,7 @@ public abstract class MonitorGame : MonoBehaviour
     public abstract void AutoPlay();         // 給自動試玩：做一個正確的動作
 
     protected float Left => until - Time.time;
+    public float TimeLeft => Mathf.Max(0, Left);   // 給 OfficeLife：最後 10 秒畫面變緊張
 
     void Update()
     {

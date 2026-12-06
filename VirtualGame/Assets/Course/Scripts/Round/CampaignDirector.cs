@@ -21,7 +21,8 @@ public class CampaignDirector : MonoBehaviour
     [Serializable] public class Choice { public string text, reply, anim, flag; public int trust, debt; public Say[] more; }
     [Serializable] public class Level { public string id, name, game, speaker, line, learn; public float seconds; public int diff; public Choice[] choices; public Say[] pre; }
     [Serializable] public class Talk { public string line, anim, ifFlag; public Choice[] choices; public Say[] pre; }
-    [Serializable] public class Day { public string name, intro; public bool interview; public Level[] levels; public Talk[] endTalk; public Say[] morning; }
+    // gloom：陰雨（0～1）；pings：玩小遊戲時跳出來的訊息；night：下班後留在公司的獨白（加班、趕工）
+    [Serializable] public class Day { public string name, intro; public bool interview; public float gloom; public Level[] levels; public Talk[] endTalk; public Say[] morning, night; public string[] pings; }
     [Serializable] public class Data { public Day[] days; }
     [Serializable] class Progress { public int day, level, trust, debt; public float playTime; public string[] starIds, flags; public int[] starVals; }
 
@@ -41,6 +42,8 @@ public class CampaignDirector : MonoBehaviour
     public bool WaitingChoice { get; private set; }
     public MonitorGame CurrentGame { get; private set; }
     public int Trust => trust;
+    public int Debt => debt;
+    public bool HasFlag(string f) => flags.Contains(f);
     public int TotalStars { get { int s = 0; foreach (int v in stars.Values) s += v; return s; } }
     public List<string> LastChoices { get; } = new List<string>();   // 給測試：上一次選項畫面的順序
     public string Ending { get; private set; }
@@ -70,6 +73,8 @@ public class CampaignDirector : MonoBehaviour
     Transform dofTarget;
     CinemachineCamera activeCam;
     bool interviewing;   // 面試中：主管是面試官，站在白板前
+    OfficeLife office;   // 時間、天氣、訊息、主管走過、桌上的東西
+    int curDay;
 
     void Awake()
     {
@@ -119,6 +124,8 @@ public class CampaignDirector : MonoBehaviour
         sfx.ignoreListenerPause = true;   // 暫停畫面的按鈕也要有聲音
         click = ProceduralAudio.Click(); buzz = ProceduralAudio.Buzz(); tick = ProceduralAudio.Tick(false); tickHigh = ProceduralAudio.Tick(true);
         BuildUi();
+        office = gameObject.AddComponent<OfficeLife>();
+        office.Init(this, seat, ui.transform);
         SitAtDesk();
         StartCoroutine(Run());
     }
@@ -138,9 +145,12 @@ public class CampaignDirector : MonoBehaviour
         for (int d = startDay; d < data.days.Length; d++)
         {
             Day day = data.days[d];
+            curDay = d;
+            if (d > 0) yield return Fade(1);   // 換日（早上的光、桌上的東西）在黑幕裡做，不會看到太陽倒轉
+            office.BeginDay(d, day.gloom);
+            office.RefreshDesk();
             if (d > 0)
             {
-                yield return Fade(1);
                 SitAtDesk();
                 yield return new WaitForSeconds(0.2f);
                 yield return Fade(0);
@@ -158,6 +168,8 @@ public class CampaignDirector : MonoBehaviour
             {
                 Level lv = day.levels[i];
                 SaveAt(d, i);
+                office.SetLevel(i, day.levels.Length);
+                office.RefreshDesk();
                 yield return Map(lv);
                 yield return LevelTalk(lv);
                 while (true)
@@ -261,7 +273,7 @@ public class CampaignDirector : MonoBehaviour
         Now = Phase.Map;
         Cut(deskCam, null);
         GameObject map = Ui.Rect("Map", ui.transform, new Color(0.07f, 0.07f, 0.09f, 0.88f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1300, 760)).gameObject;
-        string head = interviewing ? $"面試關卡　　★ {TotalStars} / {data.days[0].levels.Length * 3}　　拿到一半以上的星星就錄取" : $"關卡地圖　　★ {TotalStars} / {MaxStars}　　主管信任 {trust}　　技術債 {debt}";
+        string head = $"{office.ClockText}　　" + (interviewing ? $"面試關卡　　★ {TotalStars} / {data.days[0].levels.Length * 3}　　拿到一半以上的星星就錄取" : $"關卡地圖　　★ {TotalStars} / {MaxStars}　　主管信任 {trust}　　技術債 {debt}");
         Ui.Label(map.transform, head, 30, Gold, new Vector2(0.5f, 1), new Vector2(0, -30), new Vector2(1200, 50), DayManager.TitleFont, TextAnchor.UpperCenter);
         int row = 0;
         foreach (Day day in data.days)
@@ -343,7 +355,9 @@ public class CampaignDirector : MonoBehaviour
         int difficulty = lv.diff + Mathf.Min(2, debt / 2);   // 技術債每 2 點，難度 +1（最多 +2）
         bool finished = false;
         g.Begin(difficulty, lv.seconds, (s, msg) => { finished = true; done(s, msg); });
+        office.GameStart(g, lv.seconds, data.days[curDay].pings, interviewing);
         while (!finished) yield return null;
+        office.GameEnd();
         CurrentGame = null;
         hud.gameObject.SetActive(false);
         yield return new WaitForSeconds(0.8f);
@@ -370,6 +384,7 @@ public class CampaignDirector : MonoBehaviour
         int dayStars = 0;
         foreach (Level lv in day.levels) dayStars += stars.TryGetValue(lv.id, out int s) ? s : 0;
         yield return Fade(1);
+        office.Evening();
         player.transform.SetPositionAndRotation(talkSpotPlayer.position, talkSpotPlayer.rotation);
         player.CrossFadeInFixedTime("Idle", 0f);
         boss.transform.SetPositionAndRotation(talkSpotBoss.position, talkSpotBoss.rotation);
@@ -397,8 +412,32 @@ public class CampaignDirector : MonoBehaviour
         }
         bar.SetActive(false);
         Cut(twoShot, null);
+        yield return Night(day);
         if (d < data.days.Length - 1)
             yield return Card($"{day.name}　結束", $"今天的星星 {dayStars} / {day.levels.Length * 3}\n主管信任 {trust}　技術債 {debt}\n\n技術債越高，明天的關卡就越難。", "回家睡一覺");
+    }
+
+    // ───── 下班後留在公司：只剩你和桌上的檯燈（加班、偷偷趕工） ─────
+    IEnumerator Night(Day day)
+    {
+        bool any = false;
+        if (day.night != null) foreach (Say s in day.night) any |= Allowed(s.ifFlag, s.notFlag);
+        if (!any) yield break;
+        Animator[] others = { lewis, suzie, martha, boss };
+        yield return Fade(1);
+        SitAtDesk();
+        foreach (Animator a in others) a.gameObject.SetActive(false);
+        office.Night(true);
+        office.RefreshDesk();
+        yield return new WaitForSeconds(0.3f);
+        yield return Fade(0);
+        Now = Phase.Talk;
+        yield return Lines(day.night, atDesk: true);
+        bar.SetActive(false);
+        yield return Fade(1);
+        office.Night(false);
+        foreach (Animator a in others) a.gameObject.SetActive(true);
+        yield return Fade(0);
     }
 
     // ───── 面試結束：星星過半才錄取 ─────

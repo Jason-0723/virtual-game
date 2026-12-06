@@ -121,6 +121,7 @@ public class RoundTest
         foreach (var day in data.days)
         {
             AddLines(day.name + " 開場", day.morning);
+            AddLines(day.name + " 加班", day.night);
             foreach (var lv in day.levels) { AddLines(lv.id, lv.pre); AddChoices(lv.id, lv.choices); }
             if (day.endTalk != null)
                 foreach (var t in day.endTalk)
