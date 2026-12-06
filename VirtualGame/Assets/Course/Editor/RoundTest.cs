@@ -116,12 +116,19 @@ public class RoundTest
         {
             Assert.IsNotNull(cs, where + " 沒有選項");
             Assert.GreaterOrEqual(cs.Length, 2, where + " 至少要兩個選項");
-            foreach (var c in cs) { if (!string.IsNullOrEmpty(c.flag)) setFlags.Add(c.flag); AddLines(where, c.more); }
+            foreach (var c in cs)
+            {
+                if (!string.IsNullOrEmpty(c.flag)) setFlags.Add(c.flag);
+                if (!string.IsNullOrEmpty(c.ifFlag)) conds.Add((where, c.ifFlag));
+                if (!string.IsNullOrEmpty(c.notFlag)) conds.Add((where, c.notFlag));
+                AddLines(where, c.more);
+            }
         }
         foreach (var day in data.days)
         {
             AddLines(day.name + " 開場", day.morning);
             AddLines(day.name + " 加班", day.night);
+            if (day.phone != null && !string.IsNullOrEmpty(day.phone.from)) AddChoices(day.name + " 手機", day.phone.choices);
             foreach (var lv in day.levels) { AddLines(lv.id, lv.pre); AddChoices(lv.id, lv.choices); }
             if (day.endTalk != null)
                 foreach (var t in day.endTalk)

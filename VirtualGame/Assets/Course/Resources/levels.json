@@ -679,7 +679,48 @@
           "text": "（明天要怎麼跟瑪莎說⋯⋯）",
           "ifFlag": "lied"
         }
-      ]
+      ],
+      "phone": {
+        "from": "媽媽",
+        "time": "18:12",
+        "lines": [
+          "第一天上班還好嗎？",
+          "晚餐要回來吃嗎？煮了你愛吃的滷肉。"
+        ],
+        "choices": [
+          {
+            "text": "好！我七點前到家。",
+            "reply": "好，路上小心。",
+            "trust": 0,
+            "debt": 0,
+            "life": 1,
+            "notFlag": "lied"
+          },
+          {
+            "text": "還要留一下，你們先吃。",
+            "reply": "別太晚，記得吃東西。",
+            "trust": 0,
+            "debt": 0,
+            "life": 0,
+            "notFlag": "lied"
+          },
+          {
+            "text": "今天出了點狀況，我要留下來趕東西⋯⋯",
+            "reply": "辛苦了，不要硬撐喔。",
+            "trust": 0,
+            "debt": 0,
+            "life": 0,
+            "ifFlag": "lied"
+          },
+          {
+            "text": "（已讀，沒有回）",
+            "reply": "（媽媽：？）",
+            "trust": 0,
+            "debt": 0,
+            "life": -1
+          }
+        ]
+      }
     },
     {
       "name": "週三・上線連環爆",
@@ -1036,10 +1077,58 @@
         },
         {
           "who": "you",
+          "text": "（群組裡是阿凱生日的照片，大家都在笑。）",
+          "ifFlag": "missed_bday"
+        },
+        {
+          "who": "you",
           "text": "（你回了一句「快好了」，然後繼續打字。）",
           "ifFlag": "overtime"
         }
-      ]
+      ],
+      "phone": {
+        "from": "阿凱",
+        "time": "18:25",
+        "lines": [
+          "今天我生日，我自己先說生日快樂XD",
+          "八點老地方，你會來吧？"
+        ],
+        "choices": [
+          {
+            "text": "一定到！禮物我已經買好了。",
+            "reply": "這才是兄弟！",
+            "trust": 0,
+            "debt": 0,
+            "life": 2,
+            "notFlag": "overtime"
+          },
+          {
+            "text": "好累⋯⋯可以改天嗎？",
+            "reply": "好啦，那週末補請我。",
+            "trust": 0,
+            "debt": 0,
+            "life": 0,
+            "notFlag": "overtime"
+          },
+          {
+            "text": "對不起，今天要加班，改天請你吃飯。",
+            "reply": "⋯⋯又加班喔。好吧。",
+            "trust": 0,
+            "debt": 0,
+            "life": -1,
+            "ifFlag": "overtime",
+            "flag": "missed_bday"
+          },
+          {
+            "text": "我先去露個臉，十點再回公司。",
+            "reply": "你真的會累死欸。不過謝啦！",
+            "trust": 0,
+            "debt": 0,
+            "life": 1,
+            "ifFlag": "overtime"
+          }
+        ]
+      }
     },
     {
       "name": "週五・裁員名單",
@@ -1345,7 +1434,55 @@
           "who": "martha",
           "text": "好消息是：今天撐過去，就可以放週末了。"
         }
-      ]
+      ],
+      "phone": {
+        "from": "媽媽",
+        "time": "18:40",
+        "lines": [
+          "這週辛苦了。",
+          "週末要回家嗎？"
+        ],
+        "choices": [
+          {
+            "text": "媽，我今天拒絕了一件不對的事。",
+            "reply": "不管結果怎樣，我們都以你為榮。",
+            "trust": 0,
+            "debt": 0,
+            "life": 1,
+            "ifFlag": "whistle"
+          },
+          {
+            "text": "媽，我今天陪主管一起去認錯了。",
+            "reply": "會承認錯的人，才值得信任。",
+            "trust": 0,
+            "debt": 0,
+            "life": 1,
+            "ifFlag": "together"
+          },
+          {
+            "text": "（盯著手機，打了又刪，刪了又打）",
+            "reply": "怎麼了？要不要打電話給我？",
+            "trust": 0,
+            "debt": 0,
+            "life": -1,
+            "ifFlag": "scapegoat"
+          },
+          {
+            "text": "要！好想吃你煮的飯。",
+            "reply": "好，我去買菜！",
+            "trust": 0,
+            "debt": 0,
+            "life": 1
+          },
+          {
+            "text": "週末可能要待命⋯⋯",
+            "reply": "那記得好好睡覺。",
+            "trust": 0,
+            "debt": 0,
+            "life": -1
+          }
+        ]
+      }
     }
   ]
 }

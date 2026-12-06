@@ -18,13 +18,16 @@ public class CampaignDirector : MonoBehaviour
 {
     // 一句台詞：who 是 boss／lewis／suzie／martha／you；ifFlag／notFlag 讓前面的選擇改變後面的對話；trust 是這句話讓主管信任加減多少
     [Serializable] public class Say { public string who, text, anim, ifFlag, notFlag; public int trust; }
-    [Serializable] public class Choice { public string text, reply, anim, flag; public int trust, debt; public Say[] more; }
+    // ifFlag／notFlag：這個選項只在某些情況出現；life：下班後的生活（回不回家、赴不赴約）
+    [Serializable] public class Choice { public string text, reply, anim, flag, ifFlag, notFlag; public int trust, debt, life; public Say[] more; }
+    // 下班後手機跳出的訊息：from 是誰傳的，lines 是對方的訊息，choices 是你怎麼回
+    [Serializable] public class Phone { public string from, time; public string[] lines; public Choice[] choices; }
     [Serializable] public class Level { public string id, name, game, speaker, line, learn; public float seconds; public int diff; public Choice[] choices; public Say[] pre; }
     [Serializable] public class Talk { public string line, anim, ifFlag; public Choice[] choices; public Say[] pre; }
     // gloom：陰雨（0～1）；pings：玩小遊戲時跳出來的訊息；night：下班後留在公司的獨白（加班、趕工）
-    [Serializable] public class Day { public string name, intro; public bool interview; public float gloom; public Level[] levels; public Talk[] endTalk; public Say[] morning, night; public string[] pings; }
+    [Serializable] public class Day { public string name, intro; public bool interview; public float gloom; public Level[] levels; public Talk[] endTalk; public Say[] morning, night; public string[] pings; public Phone phone; }
     [Serializable] public class Data { public Day[] days; }
-    [Serializable] class Progress { public int day, level, trust, debt; public float playTime; public string[] starIds, flags; public int[] starVals; }
+    [Serializable] class Progress { public int day, level, trust, debt, life; public float playTime; public string[] starIds, flags; public int[] starVals; }
 
     [Header("角色")]
     public Animator player, boss;
@@ -61,7 +64,7 @@ public class CampaignDirector : MonoBehaviour
     readonly Dictionary<string, int> stars = new Dictionary<string, int>();
     readonly HashSet<string> flags = new HashSet<string>();
     readonly Dictionary<string, MonitorGame> games = new Dictionary<string, MonitorGame>();
-    int trust = 50, debt;
+    int trust = 50, debt, life;
     int picked = -1;
     readonly System.Random rng = new System.Random();
     GameObject ui, bar, fade;
@@ -199,7 +202,7 @@ public class CampaignDirector : MonoBehaviour
     void SaveAt(int d, int i)
     {
         saveDay = d; saveLevel = i;
-        var p = new Progress { day = d, level = i, trust = trust, debt = debt, playTime = playTime, flags = new string[flags.Count], starIds = new string[stars.Count], starVals = new int[stars.Count] };
+        var p = new Progress { day = d, level = i, trust = trust, debt = debt, life = life, playTime = playTime, flags = new string[flags.Count], starIds = new string[stars.Count], starVals = new int[stars.Count] };
         flags.CopyTo(p.flags);
         stars.Keys.CopyTo(p.starIds, 0);
         stars.Values.CopyTo(p.starVals, 0);
@@ -218,7 +221,7 @@ public class CampaignDirector : MonoBehaviour
 
     void Restore(Progress p)
     {
-        trust = p.trust; debt = p.debt; playTime = p.playTime;
+        trust = p.trust; debt = p.debt; life = p.life; playTime = p.playTime;
         foreach (string f in p.flags) flags.Add(f);
         for (int k = 0; k < p.starIds.Length; k++) stars[p.starIds[k]] = p.starVals[k];
     }
@@ -337,6 +340,7 @@ public class CampaignDirector : MonoBehaviour
     {
         trust = Mathf.Clamp(trust + c.trust, 0, 100);
         debt = Mathf.Max(0, debt + c.debt);
+        life += c.life;
         if (!string.IsNullOrEmpty(c.flag)) flags.Add(c.flag);
     }
 
@@ -410,11 +414,46 @@ public class CampaignDirector : MonoBehaviour
             Apply(c);
             yield return Lines(c.more, atDesk: false);
         }
+        yield return PhoneTalk(day.phone);
         bar.SetActive(false);
         Cut(twoShot, null);
         yield return Night(day);
         if (d < data.days.Length - 1)
             yield return Card($"{day.name}　結束", $"今天的星星 {dayStars} / {day.levels.Length * 3}\n主管信任 {trust}　技術債 {debt}\n\n技術債越高，明天的關卡就越難。", "回家睡一覺");
+    }
+
+    // ───── 下班後手機響了：畫面右邊是手機的聊天畫面，下面的字幕列照常選回覆 ─────
+    IEnumerator PhoneTalk(Phone ph)
+    {
+        if (ph == null || string.IsNullOrEmpty(ph.from)) yield break;   // JsonUtility 沒寫的物件欄位不是 null，是空的
+        Now = Phase.Talk;
+        sfx.PlayOneShot(ProceduralAudio.Ding());
+        Cut(playerFace, player.GetBoneTransform(HumanBodyBones.Head));
+        player.CrossFadeInFixedTime("Idle", 0.2f);
+        // 手機貼在畫面右邊、字幕列上面，不會擋到你的臉
+        RectTransform phone = Ui.Rect("Phone", ui.transform, new Color(0.08f, 0.08f, 0.1f, 0.95f), new Vector2(1, 0.5f), new Vector2(-60, 94), new Vector2(340, 500));
+        phone.GetComponent<Image>().raycastTarget = false;
+        Ui.Label(phone, $"{ph.from}　　{ph.time}", 24, Gold, new Vector2(0.5f, 1), new Vector2(0, -14), new Vector2(310, 36), DayManager.UiFont, TextAnchor.UpperCenter);
+        Ui.Rect("Line", phone, new Color(1, 1, 1, 0.2f), new Vector2(0.5f, 1), new Vector2(0, -56), new Vector2(320, 2)).GetComponent<Image>().raycastTarget = false;
+        float y = -68;
+        void Bubble(string text, bool mine)
+        {
+            float h = 30 * Mathf.Ceil(text.Length / 10f) + 16;   // 一行大約 10 個字
+            RectTransform b = Ui.Rect("Bubble", phone, mine ? new Color(0.36f, 0.72f, 0.4f) : new Color(1, 1, 1, 0.16f), new Vector2(mine ? 1 : 0, 1), new Vector2(mine ? -14 : 14, y), new Vector2(250, h));
+            b.GetComponent<Image>().raycastTarget = false;
+            Ui.Label(b, text, 22, Color.white, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(230, h - 10), DayManager.UiFont, TextAnchor.MiddleLeft);
+            y -= h + 10;
+        }
+        foreach (string line in ph.lines) { Bubble(line, false); yield return Line(ph.from, line); }
+        Choice c = null;
+        yield return Choose(ph.choices, x => c = x);
+        Bubble(c.text, true);
+        yield return Line("你", c.text);
+        Bubble(c.reply, false);
+        yield return Line(ph.from, c.reply);
+        Apply(c);
+        Destroy(phone.gameObject);
+        bar.SetActive(false);
     }
 
     // ───── 下班後留在公司：只剩你和桌上的檯燈（加班、偷偷趕工） ─────
@@ -481,6 +520,9 @@ public class CampaignDirector : MonoBehaviour
         else if ((flags.Contains("whistle") || flags.Contains("together")) && trust >= TrustHonest) { title = "結局：準時下班的人"; body = "你沒有替任何人背鍋，也沒有藏任何錯誤。\n週五 18:00，你準時走出大門，雨剛好停了。"; }
         else if (trust >= TrustSurvive) { title = "結局：撐過第一週"; body = "不算完美，但你撐過來了。下週一，還有新的關卡在等你。"; }
         else { title = "結局：試用期沒過"; body = "主管說：「你很努力，但我們需要更能溝通的人。」\n工程師不只寫程式，也要誠實、會求助、會說不。"; }
+        // 生活：這一週有沒有好好回家、赴約、回訊息
+        if (life >= 3) body += "\n週末你回家吃了媽媽煮的飯，也補送了阿凱生日禮物。工作很重要，但你沒有弄丟自己的生活。";
+        else if (life <= -1) body += "\n這一週，你手機裡有好幾個沒回的對話框。記得：工作只是生活的一部分。";
         Ending = title;
         body = $"★ {s} / {MaxStars}　　主管信任 {trust}　　技術債 {debt}\n{PlayTime}\n\n{body}\n\n你不是一個人，辛苦了。累了，請找人說說話：衛福部安心專線 1925";
         StartCoroutine(Card(title, body, "再玩一次", () => SceneManager.LoadScene(SceneManager.GetActiveScene().name)));
@@ -520,7 +562,8 @@ public class CampaignDirector : MonoBehaviour
     // 選項打亂順序再顯示：不會永遠「第一個就是對的」
     IEnumerator Choose(Choice[] choices, Action<Choice> result)
     {
-        var order = new List<Choice>(choices);
+        var order = new List<Choice>();
+        foreach (Choice c in choices) if (Allowed(c.ifFlag, c.notFlag)) order.Add(c);   // 有些選項只在某些情況出現
         Shuffle(order, rng);
         LastChoices.Clear();
         foreach (Choice c in order) LastChoices.Add(c.text);
