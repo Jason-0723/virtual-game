@@ -16,10 +16,12 @@ using UnityEngine.UI;
 // 選項每次都打亂順序；偷懶、說謊會累積「技術債」，讓後面的關卡變難
 public class CampaignDirector : MonoBehaviour
 {
-    [Serializable] public class Choice { public string text, reply, anim, flag; public int trust, debt; }
-    [Serializable] public class Level { public string id, name, game, speaker, line, learn; public float seconds; public int diff; public Choice[] choices; }
-    [Serializable] public class Talk { public string line, anim; public Choice[] choices; }
-    [Serializable] public class Day { public string name, intro; public bool interview; public Level[] levels; public Talk[] endTalk; }
+    // 一句台詞：who 是 boss／lewis／suzie／martha／you；ifFlag／notFlag 讓前面的選擇改變後面的對話；trust 是這句話讓主管信任加減多少
+    [Serializable] public class Say { public string who, text, anim, ifFlag, notFlag; public int trust; }
+    [Serializable] public class Choice { public string text, reply, anim, flag; public int trust, debt; public Say[] more; }
+    [Serializable] public class Level { public string id, name, game, speaker, line, learn; public float seconds; public int diff; public Choice[] choices; public Say[] pre; }
+    [Serializable] public class Talk { public string line, anim, ifFlag; public Choice[] choices; public Say[] pre; }
+    [Serializable] public class Day { public string name, intro; public bool interview; public Level[] levels; public Talk[] endTalk; public Say[] morning; }
     [Serializable] public class Data { public Day[] days; }
     [Serializable] class Progress { public int day, level, trust, debt; public float playTime; public string[] starIds, flags; public int[] starVals; }
 
@@ -125,9 +127,9 @@ public class CampaignDirector : MonoBehaviour
     IEnumerator Run()
     {
         int startDay = 0, startLevel = 0;
+        bool resume = false;
         if (Load() is Progress p)
         {
-            bool resume = false;
             Day sd = data.days[p.day];
             yield return Card("上次的進度還在", $"上次玩到：{sd.name}\n{sd.levels[p.level].id}　{sd.levels[p.level].name}\n\n要從這一關繼續，還是從頭開始？", "繼續上次進度", null, "從頭開始", () => resume = true);
             if (resume) { Restore(p); startDay = p.day; startLevel = p.level; }
@@ -146,6 +148,12 @@ public class CampaignDirector : MonoBehaviour
             interviewing = day.interview;
             if (interviewing) { boss.transform.SetPositionAndRotation(interviewSpot.position, interviewSpot.rotation); Cut(interviewCam, null); }
             yield return Card(day.name, day.intro, interviewing ? "開始面試" : "開始上班");
+            if (!(resume && d == startDay))   // 接續存檔時，這天的開場已經聽過了（存檔裡的信任也已經算過）
+            {
+                Now = Phase.Talk;
+                yield return Lines(day.morning, atDesk: true);
+                bar.SetActive(false);
+            }
             for (int i = d == startDay ? startLevel : 0; i < day.levels.Length; i++)
             {
                 Level lv = day.levels[i];
@@ -286,14 +294,32 @@ public class CampaignDirector : MonoBehaviour
     IEnumerator LevelTalk(Level lv)
     {
         Now = Phase.Talk;
+        yield return Lines(lv.pre, atDesk: true);
         yield return Says(lv.speaker, lv.line, "Talk");
         Choice c = null;
         yield return Choose(lv.choices, x => c = x);
         yield return PlayerSays(c.text, atDesk: true);
         yield return Says(lv.speaker, c.reply, string.IsNullOrEmpty(c.anim) ? "Talk" : c.anim);
         Apply(c);
+        yield return Lines(c.more, atDesk: true);
         bar.SetActive(false);
     }
+
+    // 一串台詞：條件不符的跳過；說話的是「you」就切到你的臉
+    IEnumerator Lines(Say[] lines, bool atDesk)
+    {
+        if (lines == null) yield break;
+        foreach (Say s in lines)
+        {
+            if (!Allowed(s.ifFlag, s.notFlag)) continue;
+            if (s.who == "you") yield return PlayerSays(s.text, atDesk);
+            else yield return Says(s.who, s.text, string.IsNullOrEmpty(s.anim) ? "Talk" : s.anim);
+            trust = Mathf.Clamp(trust + s.trust, 0, 100);
+        }
+    }
+
+    bool Allowed(string ifFlag, string notFlag) =>
+        (string.IsNullOrEmpty(ifFlag) || flags.Contains(ifFlag)) && (string.IsNullOrEmpty(notFlag) || !flags.Contains(notFlag));
 
     void Apply(Choice c)
     {
@@ -352,18 +378,22 @@ public class CampaignDirector : MonoBehaviour
         yield return Fade(0);
 
         Now = Phase.Talk;
-        if (dayStars >= day.levels.Length * 2.5f) yield return Says("boss", $"今天拿了 {dayStars} 顆星，做得很好。", "Nod");
+        // 工作表現也會影響主管信任：只靠嘴巴說好話不夠
+        if (dayStars >= day.levels.Length * 2.5f) { trust = Mathf.Min(100, trust + 4); yield return Says("boss", $"今天拿了 {dayStars} 顆星，做得很好。", "Nod"); }
         else if (dayStars >= day.levels.Length * 1.5f) yield return Says("boss", $"今天 {dayStars} 顆星。還可以，但還有進步的空間。", "Talk");
-        else yield return Says("boss", $"今天只有 {dayStars} 顆星。我們得好好談談。", "Angry");
+        else { trust = Mathf.Max(0, trust - 6); yield return Says("boss", $"今天只有 {dayStars} 顆星。我們得好好談談。", "Angry"); }
 
         foreach (Talk t in day.endTalk)
         {
+            if (!Allowed(t.ifFlag, null)) continue;
+            yield return Lines(t.pre, atDesk: false);
             yield return Says("boss", t.line, string.IsNullOrEmpty(t.anim) ? "Talk" : t.anim);
             Choice c = null;
             yield return Choose(t.choices, x => c = x);
             yield return PlayerSays(c.text, atDesk: false);
             yield return Says("boss", c.reply, string.IsNullOrEmpty(c.anim) ? "Talk" : c.anim);
             Apply(c);
+            yield return Lines(c.more, atDesk: false);
         }
         bar.SetActive(false);
         Cut(twoShot, null);
@@ -383,6 +413,7 @@ public class CampaignDirector : MonoBehaviour
         else yield return Says("boss", $"{got} 顆星⋯⋯還差一點點。基本功再練練，下次再來。", "Shake");
         bar.SetActive(false);
         interviewing = false;
+        trust = 50; debt = 0;   // 面試時 Joe 還不是你的主管：錄取後信任從 50 重新算
         hired(pass);
         if (pass) { yield return Card("錄取！", $"面試拿到 ★ {got} / {max}，超過一半。\n\n你成為「飯飯外送」的新進工程師。\n接下來，是真正上班的三天。", "去上班"); yield break; }
         EndWith("結局：面試沒過", $"面試拿到 ★ {got} / {max}，要超過一半才會錄取。\n\n沒關係，每個工程師都被拒絕過。把小知識再看一次，下次一定可以。");
@@ -396,6 +427,9 @@ public class CampaignDirector : MonoBehaviour
         StartCoroutine(Card(title, body + $"\n\n{PlayTime}\n\n你不是一個人，辛苦了。累了，請找人說說話：衛福部安心專線 1925", "再玩一次", () => SceneManager.LoadScene(SceneManager.GetActiveScene().name)));
     }
 
+    // 結局的信任門檻（亂選平均落在 50 上下，認真選才拿得到 75 以上）
+    public const int TrustPromote = 75, TrustHonest = 60, TrustSurvive = 45;
+
     void ShowEnding()
     {
         ClearSave();
@@ -403,9 +437,10 @@ public class CampaignDirector : MonoBehaviour
         int s = TotalStars;
         string title, body;
         if (flags.Contains("scapegoat")) { title = "結局：通過試用期，但⋯⋯"; body = "你通過了試用期，報告上那個漏洞，掛的是你的名字。\n主管對你很好。你常常想起簽名那天，手有點抖。"; }
-        else if (trust >= 70 && s >= MaxStars * 0.72f) { title = "結局：轉正加薪"; body = "三天撐過來了，表現和信任都很漂亮。人資寄來轉正通知，還附了一點加薪。"; }
-        else if (flags.Contains("whistle") || flags.Contains("together")) { title = "結局：準時下班的人"; body = "你沒有替任何人背鍋，也沒有藏任何錯誤。\n週五 18:00，你準時走出大門，雨剛好停了。"; }
-        else if (trust >= 45) { title = "結局：撐過第一週"; body = "不算完美，但你撐過來了。下週一，還有新的關卡在等你。"; }
+        else if (trust >= TrustPromote && s >= MaxStars * 0.72f) { title = "結局：轉正加薪"; body = "三天撐過來了，表現和信任都很漂亮。人資寄來轉正通知，還附了一點加薪。"; }
+        // 拒絕背鍋也要有一定的信任：不然主管只會覺得你難搞
+        else if ((flags.Contains("whistle") || flags.Contains("together")) && trust >= TrustHonest) { title = "結局：準時下班的人"; body = "你沒有替任何人背鍋，也沒有藏任何錯誤。\n週五 18:00，你準時走出大門，雨剛好停了。"; }
+        else if (trust >= TrustSurvive) { title = "結局：撐過第一週"; body = "不算完美，但你撐過來了。下週一，還有新的關卡在等你。"; }
         else { title = "結局：試用期沒過"; body = "主管說：「你很努力，但我們需要更能溝通的人。」\n工程師不只寫程式，也要誠實、會求助、會說不。"; }
         Ending = title;
         body = $"★ {s} / {MaxStars}　　主管信任 {trust}　　技術債 {debt}\n{PlayTime}\n\n{body}\n\n你不是一個人，辛苦了。累了，請找人說說話：衛福部安心專線 1925";

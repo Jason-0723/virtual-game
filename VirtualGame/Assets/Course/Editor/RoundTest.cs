@@ -102,6 +102,43 @@ public class RoundTest
         Assert.AreEqual(3, firsts.Count, "洗牌後第一個選項應該三個都出現過");
     }
 
+    // 對話資料：說話的人要存在、ifFlag／notFlag 要是某個選項真的會設的旗標（打錯字的話那句永遠不會出現）
+    [Test]
+    public void DialogueDataIsValid()
+    {
+        var data = JsonUtility.FromJson<CampaignDirector.Data>(Resources.Load<TextAsset>("levels").text);
+        var who = new HashSet<string> { "boss", "lewis", "suzie", "martha", "you" };
+        var setFlags = new HashSet<string>();
+        var lines = new List<(string where, CampaignDirector.Say say)>();
+        var conds = new List<(string where, string flag)>();
+        void AddLines(string where, CampaignDirector.Say[] says) { if (says != null) foreach (var s in says) lines.Add((where, s)); }
+        void AddChoices(string where, CampaignDirector.Choice[] cs)
+        {
+            Assert.IsNotNull(cs, where + " 沒有選項");
+            Assert.GreaterOrEqual(cs.Length, 2, where + " 至少要兩個選項");
+            foreach (var c in cs) { if (!string.IsNullOrEmpty(c.flag)) setFlags.Add(c.flag); AddLines(where, c.more); }
+        }
+        foreach (var day in data.days)
+        {
+            AddLines(day.name + " 開場", day.morning);
+            foreach (var lv in day.levels) { AddLines(lv.id, lv.pre); AddChoices(lv.id, lv.choices); }
+            if (day.endTalk != null)
+                foreach (var t in day.endTalk)
+                {
+                    AddLines(day.name + " 下班", t.pre); AddChoices(day.name + " 下班", t.choices);
+                    if (!string.IsNullOrEmpty(t.ifFlag)) conds.Add((day.name + " 下班", t.ifFlag));
+                }
+        }
+        foreach (var (where, s) in lines)
+        {
+            Assert.IsTrue(who.Contains(s.who), $"{where}：沒有「{s.who}」這個人（{s.text}）");
+            Assert.IsFalse(string.IsNullOrEmpty(s.text), $"{where}：有一句台詞是空的");
+            if (!string.IsNullOrEmpty(s.ifFlag)) conds.Add((where, s.ifFlag));
+            if (!string.IsNullOrEmpty(s.notFlag)) conds.Add((where, s.notFlag));
+        }
+        foreach (var (where, flag) in conds) Assert.IsTrue(setFlags.Contains(flag), $"{where}：旗標「{flag}」沒有任何選項會設定");
+    }
+
     [Test]
     public void LevelsJsonIsConsistent()
     {
