@@ -14,7 +14,7 @@ using UnityEngine.UI;
 // 每一關：有人來找你（臉部特寫＋選擇）→ 你在座位的電腦上玩小遊戲（鏡頭在肩膀後面）→ 結果卡
 // 每天下班：起身走到主管旁邊談話（兩人中景／臉部特寫，主管會點頭、搖頭、生氣）
 // 選項每次都打亂順序；偷懶、說謊會累積「技術債」，讓後面的關卡變難
-public class CampaignDirector : MonoBehaviour
+public partial class CampaignDirector : MonoBehaviour   // 詐騙支線在 CampaignDirector.Scam.cs
 {
     // 一句台詞：who 是 boss／lewis／suzie／martha／you；ifFlag／notFlag 讓前面的選擇改變後面的對話；trust 是這句話讓主管信任加減多少
     [Serializable] public class Say { public string who, text, anim, ifFlag, notFlag; public int trust; }
@@ -195,7 +195,7 @@ public class CampaignDirector : MonoBehaviour
             }
             yield return DayEnd(d);
         }
-        ShowEnding();
+        yield return ShowEnding();
     }
 
     // ───── 存檔：每關開頭存一次，下次可以從那一關接著玩 ─────
@@ -507,11 +507,11 @@ public class CampaignDirector : MonoBehaviour
 
     // 結局的信任門檻（亂選平均落在 50 上下，認真選才拿得到 75 以上）
     public const int TrustPromote = 75, TrustHonest = 60, TrustSurvive = 45;
+    const string FailTitle = "結局：試用期沒過";
 
-    void ShowEnding()
+    IEnumerator ShowEnding()
     {
         ClearSave();
-        Now = Phase.Ending;
         int s = TotalStars;
         string title, body;
         if (flags.Contains("scapegoat")) { title = "結局：通過試用期，但⋯⋯"; body = "你通過了試用期，報告上那個漏洞，掛的是你的名字。\n主管對你很好。你常常想起簽名那天，手有點抖。"; }
@@ -519,10 +519,19 @@ public class CampaignDirector : MonoBehaviour
         // 拒絕背鍋也要有一定的信任：不然主管只會覺得你難搞
         else if ((flags.Contains("whistle") || flags.Contains("together")) && trust >= TrustHonest) { title = "結局：準時下班的人"; body = "你沒有替任何人背鍋，也沒有藏任何錯誤。\n週五 18:00，你準時走出大門，雨剛好停了。"; }
         else if (trust >= TrustSurvive) { title = "結局：撐過第一週"; body = "不算完美，但你撐過來了。下週一，還有新的關卡在等你。"; }
-        else { title = "結局：試用期沒過"; body = "主管說：「你很努力，但我們需要更能溝通的人。」\n工程師不只寫程式，也要誠實、會求助、會說不。"; }
+        else { title = FailTitle; body = "主管說：「你很努力，但我們需要更能溝通的人。」\n工程師不只寫程式，也要誠實、會求助、會說不。"; }
         // 生活：這一週有沒有好好回家、赴約、回訊息
         if (life >= 3) body += "\n週末你回家吃了媽媽煮的飯，也補送了阿凱生日禮物。工作很重要，但你沒有弄丟自己的生活。";
         else if (life <= -1) body += "\n這一週，你手機裡有好幾個沒回的對話框。記得：工作只是生活的一部分。";
+        // 試用期沒過：回家路上手機跳出海外高薪職缺廣告，點進去就是詐騙園區支線
+        if (title == FailTitle)
+        {
+            bool apply = false;
+            yield return JobAd(x => apply = x);
+            if (apply) { yield return ScamBranch(); yield break; }
+            body += "\n回家路上，手機跳出「年薪 300 萬、免經驗」的海外職缺。你刪掉了它。這一步，你做得很好。";
+        }
+        Now = Phase.Ending;
         Ending = title;
         body = $"★ {s} / {MaxStars}　　主管信任 {trust}　　技術債 {debt}\n{PlayTime}\n\n{body}\n\n你不是一個人，辛苦了。累了，請找人說說話：衛福部安心專線 1925";
         StartCoroutine(Card(title, body, "再玩一次", () => SceneManager.LoadScene(SceneManager.GetActiveScene().name)));
@@ -530,7 +539,7 @@ public class CampaignDirector : MonoBehaviour
 
     // ───── 對話小工具 ─────
     Animator Who(string speaker) => speaker == "lewis" ? lewis : speaker == "suzie" ? suzie : speaker == "martha" ? martha : boss;
-    string Name(string speaker) => speaker == "lewis" ? "學長 阿傑" : speaker == "suzie" ? "設計師 小美" : speaker == "martha" ? "PM 瑪莎" : interviewing ? "面試官 Joe" : "主管 Joe";
+    string Name(string speaker) => speaker == "lewis" ? "學長 阿傑" : speaker == "suzie" ? "設計師 小美" : speaker == "martha" ? "PM 瑪莎" : scamMode ? "幹部" : interviewing ? "面試官 Joe" : "主管 Joe";
 
     IEnumerator Says(string speaker, string text, string anim)
     {
@@ -611,7 +620,7 @@ public class CampaignDirector : MonoBehaviour
         tags ??= FindObjectsByType<Billboard>(FindObjectsInactive.Include, FindObjectsSortMode.None);
         foreach (Billboard t in tags)
         {
-            bool show = Now == Phase.Talk && !(interviewing && t.transform.IsChildOf(boss.transform));   // 面試時主管還不是你的主管，名牌先藏起來
+            bool show = Now == Phase.Talk && !((interviewing || scamMode) && t.transform.IsChildOf(boss.transform));   // 面試時主管還不是你的主管，名牌先藏起來
             if (t.gameObject.activeSelf != show) t.gameObject.SetActive(show);
         }
         if (dof && dof.active && dofTarget) dof.focusDistance.value = Vector3.Distance(activeCam.transform.position, dofTarget.position);
@@ -746,7 +755,8 @@ public class CampaignDirector : MonoBehaviour
         bool go = false;
         GameObject card = Ui.Rect("Card", ui.transform, new Color(0.07f, 0.07f, 0.09f, 0.9f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1100, 660)).gameObject;
         Ui.Label(card.transform, title, 44, Gold, new Vector2(0.5f, 1), new Vector2(0, -40), new Vector2(1000, 60), DayManager.TitleFont, TextAnchor.UpperCenter);
-        Ui.Label(card.transform, body, 28, Color.white, new Vector2(0.5f, 1), new Vector2(0, -125), new Vector2(980, 420), DayManager.UiFont, TextAnchor.UpperLeft);
+        Text text = Ui.Label(card.transform, body, 28, Color.white, new Vector2(0.5f, 1), new Vector2(0, -125), new Vector2(980, 400), DayManager.UiFont, TextAnchor.UpperLeft);
+        text.resizeTextForBestFit = true; text.resizeTextMinSize = 18; text.resizeTextMaxSize = 28;   // 結局的字比較多：太長就自動縮小，不壓到按鈕
         float x = button2 == null ? 0 : -200;
         Ui.Button(card.transform, button, Gold, Ink, new Vector2(x, -260), new Vector2(360, 80), DayManager.UiFont, () => { click1?.Invoke(); go = true; });
         if (button2 != null) Ui.Button(card.transform, button2, new Color(1, 1, 1, 0.85f), Ink, new Vector2(200, -260), new Vector2(360, 80), DayManager.UiFont, () => { click2?.Invoke(); go = true; });

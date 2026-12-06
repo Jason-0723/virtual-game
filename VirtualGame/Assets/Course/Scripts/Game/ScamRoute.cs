@@ -8,6 +8,7 @@ using UnityEngine.UI;
 // 詐騙園區支線（反詐教育）：Game Over 後點「看廣告復活」→ 高薪海外職缺廣告 → 被帶到園區
 // 同一間辦公室重新上色（慘綠、鐵窗），出勤卡變成豬仔編號；玩家以為在寫「客服系統」，
 // 從自己打出來的程式碼一步步發現是在騙人；最後選擇求救或順從，警察攻堅，結尾放 165 反詐騙專線
+// 三段程式碼闖關版也會用（CampaignDirector.Scam.cs），所以是 public
 // 程式碼只寫到「顯示假數字」「擋住提領」這種概念，不寫任何真的能用的詐騙流程
 public class ScamRoute : MonoBehaviour
 {
@@ -26,7 +27,7 @@ public class ScamRoute : MonoBehaviour
     System.Action afterTyping;
     AudioSource sfx;
 
-    const string Stage1 =
+    public const string Stage1 =
         "// 投資 App：會員餘額畫面\n" +
         "public class BalancePage : MonoBehaviour\n{\n" +
         "    public Text balanceText;\n" +
@@ -37,7 +38,7 @@ public class ScamRoute : MonoBehaviour
         "        // ……但這只是畫面上的數字，後台裡的錢早就被轉走了\n" +
         "    }\n}\n";
 
-    const string Stage2 =
+    public const string Stage2 =
         "// 提領按鈕\n" +
         "public void OnClickWithdraw()\n{\n" +
         "    // 幹部交代：不管誰按提領，錢都不能出去\n" +
@@ -46,7 +47,7 @@ public class ScamRoute : MonoBehaviour
         "    // ……這不是客服系統。這是讓人越陷越深的陷阱。\n" +
         "}\n";
 
-    const string Stage3 =
+    public const string Stage3 =
         "// 幹部看不到的地方\n" +
         "void WarnVictim()\n{\n" +
         "    ShowPopup(\"這是詐騙！不要匯款，快打 165！\");\n" +

@@ -27,6 +27,8 @@ public class OfficeLife : MonoBehaviour
     readonly List<Material> windows = new List<Material>();
     Color windowEmission;
     float flash, nextThunder;
+    bool compound;   // 詐騙園區：慘綠燈光、窗戶鐵欄
+    public bool PoliceLights { get; set; }   // 警察攻堅：紅藍警燈
 
     // ── 聲音 ──
     AudioSource sfx, rain, steps, heart;
@@ -184,6 +186,19 @@ public class OfficeLife : MonoBehaviour
     void UpdateLight()
     {
         if (!sun) return;
+        if (compound)
+        {
+            sun.enabled = true;
+            sun.transform.rotation = Quaternion.Euler(50, -35, 0);
+            bool redPhase = (int)(Time.time * 4) % 2 == 0;
+            sun.color = PoliceLights ? (redPhase ? new Color(1, 0.15f, 0.15f) : new Color(0.2f, 0.35f, 1f)) : new Color32(0x9c, 0xd6, 0x9a, 255);
+            sun.intensity = PoliceLights ? 2f : 0.7f;
+            Color green = new Color(0.55f, 0.75f, 0.58f);
+            RenderSettings.ambientSkyColor = ambSky * green;
+            RenderSettings.ambientEquatorColor = ambEquator * green;
+            RenderSettings.ambientGroundColor = ambGround * green;
+            return;
+        }
         sun.enabled = !night;
         float t = clock01;
         // 太陽：09:00 東邊斜射 → 中午高 → 18:00 西邊低角度（窗戶在西牆）
@@ -264,9 +279,35 @@ public class OfficeLife : MonoBehaviour
         if (toasts.Count > 3) { Destroy(toasts[3].card.gameObject); toasts.RemoveAt(3); }
     }
 
+    // ───── 詐騙園區：同一間辦公室重新上色 ─────
+    public void Compound()
+    {
+        compound = true;
+        gloom = 0;
+        night = false;
+        Night(false);
+        if (clutter) Destroy(clutter);
+        clutter = new GameObject("Compound Props");
+        Volume v = FindFirstObjectByType<Volume>();
+        if (v && v.profile.TryGet(out ColorAdjustments ca))
+        {
+            ca.saturation.value = -45;
+            ca.colorFilter.Override(new Color32(0xc8, 0xe6, 0xc0, 255));
+        }
+        // 每扇窗戶加五根鐵欄（窗戶在西牆，鐵欄往室內移一點）
+        if (!baseMat) return;
+        foreach (Transform w in FindObjectsByType<Transform>(FindObjectsSortMode.None))
+        {
+            if (w.name != "Window") continue;
+            for (int i = -2; i <= 2; i++)
+                Piece("Window Bar", w.position + new Vector3(0.08f, 0, i * 0.4f), new Vector3(0.05f, 1.5f, 0.05f), new Color(0.1f, 0.1f, 0.1f));
+        }
+    }
+
     // ───── 桌上的東西：選擇看得見 ─────
     public void RefreshDesk()
     {
+        if (compound) return;
         if (clutter) Destroy(clutter);
         clutter = new GameObject("Desk Clutter");
         if (!baseMat) return;
