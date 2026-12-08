@@ -31,6 +31,10 @@
 |---|---|---|
 | ![](docs/images/map.png) | ![](docs/images/robot.png) | ![](docs/images/choice.png) |
 
+| 週三：晚餐尖峰分流 | 週三：釣魚信大考驗 | 結局卡 |
+|---|---|---|
+| ![](docs/images/dispatch.png) | ![](docs/images/phishing.png) | ![](docs/images/ending.png) |
+
 ![上班的對話都在手機群組裡；角色頭上會冒出 ！？♪⋯、汗滴、青筋等表情](docs/images/phone-chat.png)
 
 - 角色臉不能動，所以表情用三種方式一起做：頭上的漫畫符號、低頭／點頭／搖頭等頭部動作，以及（有放 Mixamo 動作檔時）身體動作。
