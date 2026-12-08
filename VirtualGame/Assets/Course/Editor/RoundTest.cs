@@ -28,6 +28,7 @@ public class RoundTest
 
         CampaignDirector d = Object.FindFirstObjectByType<CampaignDirector>();
         Assert.IsNotNull(d);
+        d.AutoWalk = true;   // 週一走去認識同事：測試不會按 WASD
         foreach (SkinnedMeshRenderer smr in Object.FindObjectsByType<SkinnedMeshRenderer>(FindObjectsSortMode.None)) smr.updateWhenOffscreen = true;
         Time.timeScale = 4;   // 加速，不影響規則
         var rng = new System.Random(policy + 7);

@@ -53,7 +53,8 @@ public static class RoundBuilder
         AnimationClip nod = Clip("Assets/Course/Animation/Boss/Boss_Nod.fbx", false);
         AnimationClip shake = Clip("Assets/Course/Animation/Boss/Boss_Shake.fbx", false);
         AnimationClip angry = Clip("Assets/Course/Animation/Boss/Boss_Angry.fbx", false);
-        heroAnim.runtimeAnimatorController = Controller("Assets/Course/Animation/RoundPlayer.controller", ("Idle", idle), ("Typing", typing), ("Talk", talk));
+        AnimationClip walk = Clip("Assets/Course/Animation/Walking.fbx", true);
+        heroAnim.runtimeAnimatorController = Controller("Assets/Course/Animation/RoundPlayer.controller", ("Idle", idle), ("Typing", typing), ("Talk", talk), ("Walk", walk));
         bossAnim.runtimeAnimatorController = Controller("Assets/Course/Animation/RoundBoss.controller", ("Idle", idle), ("Talk", talk), ("Nod", nod), ("Shake", shake), ("Angry", angry));
 
         // ── 你的螢幕放大，上面貼一塊可以點的 App 畫面 ──
@@ -84,6 +85,10 @@ public static class RoundBuilder
         CinemachineCamera bDeskFace = FixedCam("Boss Desk Face Cam", bossDesk + new Vector3(-0.84f, 1.42f, 0.6f), bossDesk + Vector3.up * 1.52f, 38);   // 主管說話會低頭，鏡頭放低一點才拍得到臉
         // 玩小遊戲時的鏡頭：從右肩上方看螢幕，螢幕佔大半個畫面；你的頭在畫面左下角邊緣，不會擋到螢幕上的按鈕
         CinemachineCamera gameCam = FixedCam("Game Cam", MyDesk + new Vector3(0.45f, 1.62f, -1.05f), MyDesk + new Vector3(0.02f, 1.12f, 0.2f), 40);
+        // 看手機：從你的右後上方往下看，看得到你和手上的手機（上班的對話都在手機群組裡，鏡頭不用在人之間切）
+        CinemachineCamera phoneCam = FixedCam("Phone Cam", seatPos + new Vector3(0.6f, 1.75f, -0.8f), seatPos + new Vector3(0.05f, 0.95f, 0.3f), 42);
+        // 週一走去認識同事：跟在你後上方（位置每格由導演更新）
+        CinemachineCamera walkCam = FixedCam("Walk Cam", seatPos + new Vector3(0, 2.6f, -3.2f), seatPos + Vector3.up, 50);
 
         // 同事：坐在位子上邊打字邊跟你說話（鏡頭從側前方拍臉）；頭上有浮空名牌（第 10 週）
         Animator Coworker(string name, string label, out CinemachineCamera cam)
@@ -113,6 +118,7 @@ public static class RoundBuilder
         director.talkSpotBoss = new GameObject("Talk Spot (Boss)").transform;
         director.talkSpotBoss.SetPositionAndRotation(bossPos, Quaternion.Euler(0, -90, 0));
         director.gameCam = gameCam;
+        director.phoneCam = phoneCam; director.walkCam = walkCam;
         director.deskCam = desk; director.deskFace = deskFace; director.bossDeskFace = bDeskFace;
         director.twoShot = two; director.playerFace = pFace; director.bossFace = bFace;
         director.lewisFace = lewisCam; director.suzieFace = suzieCam; director.marthaFace = marthaCam;

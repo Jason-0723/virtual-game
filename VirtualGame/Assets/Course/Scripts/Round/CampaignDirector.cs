@@ -35,7 +35,7 @@ public partial class CampaignDirector : MonoBehaviour   // 詐騙支線在 Campa
     public Animator lewis, suzie, martha;
     public Transform seat, bossDeskSpot, talkSpotPlayer, talkSpotBoss, interviewSpot;
     [Header("鏡頭")]
-    public CinemachineCamera gameCam, deskCam, deskFace, bossDeskFace, twoShot, playerFace, bossFace, lewisFace, suzieFace, marthaFace, interviewCam;
+    public CinemachineCamera gameCam, deskCam, deskFace, bossDeskFace, twoShot, playerFace, bossFace, lewisFace, suzieFace, marthaFace, interviewCam, phoneCam, walkCam;
     [Header("螢幕")]
     public RectTransform monitorArea;
     public Text monitorStatus;
@@ -173,7 +173,10 @@ public partial class CampaignDirector : MonoBehaviour   // 詐騙支線在 Campa
             if (!(resume && d == startDay))   // 接續存檔時，這天的開場已經聽過了（存檔裡的信任也已經算過）
             {
                 Now = Phase.Talk;
-                yield return Lines(day.morning, atDesk: true);
+                // 上班第一天：站起來自己走過去認識同事；之後每天早上的閒聊都在手機群組裡
+                if (d > 0 && data.days[d - 1].interview) yield return MeetCoworkers(day.morning);
+                else yield return Lines(day.morning, atDesk: true);
+                PhoneClose();
                 bar.SetActive(false);
             }
             for (int i = d == startDay ? startLevel : 0; i < day.levels.Length; i++)
@@ -327,6 +330,7 @@ public partial class CampaignDirector : MonoBehaviour   // 詐騙支線在 Campa
         yield return Says(lv.speaker, c.reply, string.IsNullOrEmpty(c.anim) ? "Talk" : c.anim);
         Apply(c);
         yield return Lines(c.more, atDesk: true);
+        PhoneClose();
         bar.SetActive(false);
     }
 
@@ -464,6 +468,7 @@ public partial class CampaignDirector : MonoBehaviour   // 詐騙支線在 Campa
         yield return Fade(0);
         Now = Phase.Talk;
         yield return Lines(day.night, atDesk: true);
+        PhoneClose();
         bar.SetActive(false);
         yield return Fade(1);
         office.Night(false);
@@ -536,6 +541,9 @@ public partial class CampaignDirector : MonoBehaviour   // 詐騙支線在 Campa
     IEnumerator Says(string speaker, string text, string anim)
     {
         Animator a = Who(speaker);
+        Emote(a, Guess(text, anim));
+        if (walking) { yield return Line(Name(speaker), text); yield break; }   // 走過去面對面聊：鏡頭不動
+        if (InGroupChat) { yield return GroupSay(Name(speaker), text); yield break; }
         bool standingTalk = boss.transform.position == talkSpotBoss.position;
         CinemachineCamera cam = speaker == "lewis" ? lewisFace : speaker == "suzie" ? suzieFace : speaker == "martha" ? marthaFace : interviewing ? interviewCam : standingTalk ? bossFace : bossDeskFace;
         Cut(cam, a.GetBoneTransform(HumanBodyBones.Head));
@@ -551,7 +559,10 @@ public partial class CampaignDirector : MonoBehaviour   // 詐騙支線在 Campa
 
     IEnumerator PlayerSays(string text, bool atDesk)
     {
-        if (!InConversation) Cut(atDesk ? deskFace : playerFace, player.GetBoneTransform(HumanBodyBones.Head));
+        Emote(player, Guess(text));
+        if (phone && !walking) { yield return PhoneMine(text); yield break; }   // 群組裡：你的回話就是送出一則訊息
+        if (walking) atDesk = false;
+        if (!InConversation && !walking) Cut(atDesk ? deskFace : playerFace, player.GetBoneTransform(HumanBodyBones.Head));
         if (!atDesk) player.CrossFadeInFixedTime("Talk", 0.25f);
         yield return Line("你", text);
         if (!atDesk) player.CrossFadeInFixedTime("Idle", 0.3f);
@@ -598,7 +609,7 @@ public partial class CampaignDirector : MonoBehaviour   // 詐騙支線在 Campa
     // 切鏡頭：只開這一台；臉部特寫時打開景深並對焦到臉
     void Cut(CinemachineCamera cam, Transform focus)
     {
-        foreach (var c in new[] { gameCam, deskCam, deskFace, bossDeskFace, twoShot, playerFace, bossFace, lewisFace, suzieFace, marthaFace, interviewCam })
+        foreach (var c in new[] { gameCam, deskCam, deskFace, bossDeskFace, twoShot, playerFace, bossFace, lewisFace, suzieFace, marthaFace, interviewCam, phoneCam, walkCam })
             if (c && c != cam) c.gameObject.SetActive(false);
         cam.gameObject.SetActive(true);
         activeCam = cam;
@@ -614,6 +625,8 @@ public partial class CampaignDirector : MonoBehaviour   // 詐騙支線在 Campa
         if (clicked || (Keyboard.current != null && Keyboard.current.anyKey.wasPressedThisFrame)) sfx.PlayOneShot(click);
         if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame && Now != Phase.Ending) TogglePause();
         DialogueKeys();
+        PhonePropFollow();
+        FaceUpdate();
         if (Now != Phase.Ending) playTime += Time.deltaTime;
         clock.text = $"遊戲時間 {(int)playTime / 60:00}:{(int)playTime % 60:00}";
         if (cheer.gameObject.activeSelf && Time.time > cheerUntil) cheer.gameObject.SetActive(false);
@@ -621,7 +634,8 @@ public partial class CampaignDirector : MonoBehaviour   // 詐騙支線在 Campa
         tags ??= FindObjectsByType<Billboard>(FindObjectsInactive.Include, FindObjectsSortMode.None);
         foreach (Billboard t in tags)
         {
-            bool show = Now == Phase.Talk && !((interviewing || scamMode) && t.transform.IsChildOf(boss.transform));   // 面試時主管還不是你的主管，名牌先藏起來
+            bool show = Now == Phase.Talk && !((interviewing || scamMode) && t.transform.IsChildOf(boss.transform))
+                        && !(walking && Camera.main && Vector3.Distance(t.transform.position, Camera.main.transform.position) < 4.5f);   // 走路時離鏡頭太近的名牌會變超大、擋住畫面   // 面試時主管還不是你的主管，名牌先藏起來
             if (t.gameObject.activeSelf != show) t.gameObject.SetActive(show);
         }
         if (dof && dof.active && dofTarget) dof.focusDistance.value = Vector3.Distance(activeCam.transform.position, dofTarget.position);

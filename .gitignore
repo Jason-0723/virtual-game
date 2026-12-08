@@ -50,3 +50,6 @@ scratch_results.txt
 IMG_4683.jpg
 # 繳交用檔案（含學號姓名，不公開）
 submit/
+
+# Unity 當機復原的場景
+VirtualGame/Assets/_Recovery*

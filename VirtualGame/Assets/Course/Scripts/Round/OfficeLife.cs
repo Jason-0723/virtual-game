@@ -242,6 +242,7 @@ public class OfficeLife : MonoBehaviour
         {
             steps.Pause();
             heartTarget = 0.7f;
+            director.Emote(director.player, CampaignDirector.Mood.Caught);   // 被抓到：猛抬頭、驚嘆號、冒汗
             Toast("主管 Joe 停在你背後，盯著你的螢幕⋯⋯", new Color(0.45f, 0.08f, 0.08f, 0.9f));
             yield return new WaitForSeconds(3.5f);
             heartTarget = 0;
@@ -250,6 +251,7 @@ public class OfficeLife : MonoBehaviour
         else if (trust >= CampaignDirector.TrustPromote - 5)
         {
             steps.Pause();
+            director.Emote(director.player, CampaignDirector.Mood.Happy);
             Toast("主管 Joe 經過，拍了拍你的肩膀：「加油。」", new Color(0.12f, 0.35f, 0.2f, 0.9f));
             yield return new WaitForSeconds(1.2f);
             steps.UnPause();
