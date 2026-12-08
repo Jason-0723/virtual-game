@@ -53,7 +53,8 @@ public partial class CampaignDirector : MonoBehaviour   // 詐騙支線在 Campa
     public string Ending { get; private set; }
     public Transform Focus => dofTarget;   // 給測試：現在特寫的是誰的頭
     public float SubtitleTop => bar.activeSelf ? (BarY + BarH) / 900f : 0;   // 給測試：字幕列頂端在畫面多高（0～1）
-    public int MaxStars { get { int n = 0; foreach (Day d in data.days) n += d.levels.Length * 3; return n; } }
+    public int MaxStars { get { int n = 0; foreach (Day d in data.days) if (!(d.interview && flags.Contains(SkipInterview))) n += d.levels.Length * 3; return n; } }
+    const string SkipInterview = "skip_interview";   // 跳過面試直接上班：結局的星星門檻不算面試那 30 顆
 
     Data data;
     float playTime;   // 總遊戲時長：開場到結局
@@ -146,6 +147,12 @@ public partial class CampaignDirector : MonoBehaviour   // 詐騙支線在 Campa
             yield return Card("上次的進度還在", $"上次玩到：{sd.name}\n{sd.levels[p.level].id}　{sd.levels[p.level].name}\n\n要從這一關繼續，還是從頭開始？", "繼續上次進度", null, "從頭開始", () => resume = true);
             if (resume) { Restore(p); startDay = p.day; startLevel = p.level; }
             else PlayerPrefs.DeleteKey(SaveKey);
+        }
+        // 新遊戲：可以從面試開始，也可以跳過面試直接上班
+        if (!resume && data.days.Length > 1 && data.days[0].interview)
+        {
+            yield return Card("工程師的一天", "要從哪裡開始？\n\n【從面試開始】銘傳大學校園徵才，10 關資工基本功，拿到一半以上的星星就錄取。\n\n【直接上班】跳過面試，你已經是「火箭外送」的新進工程師，直接上班三天。",
+                "從面試開始", null, "直接上班", null, () => { startDay = 1; flags.Add(SkipInterview); });
         }
         for (int d = startDay; d < data.days.Length; d++)
         {
