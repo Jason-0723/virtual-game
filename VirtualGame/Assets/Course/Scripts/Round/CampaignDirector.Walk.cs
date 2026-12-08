@@ -4,7 +4,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 
 // 上班第一天：站起來，自己走過去跟同事打招呼
-// 跟 JohnLemon 一樣：WASD／方向鍵走路、鏡頭跟在你後上方；聊天時鏡頭不動，不會在人之間切來切去
+// 跟 JohnLemon 一樣：WASD／方向鍵走路、鏡頭跟在你後上方；走到同事旁邊聊天時，換成從兩人側邊拍的鏡頭
 public partial class CampaignDirector
 {
     public bool AutoWalk;   // 自動試玩：直接站到下一位同事旁邊
@@ -56,6 +56,7 @@ public partial class CampaignDirector
             }
             bar.SetActive(false);
             order.Remove(near);
+            Cut(walkCam, null);   // 聊完回到跟在你後面的鏡頭
         }
 
         hud.text = "打完招呼了，走回自己的座位";

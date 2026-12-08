@@ -362,6 +362,7 @@ public partial class CampaignDirector : MonoBehaviour   // 詐騙支線在 Campa
     IEnumerator Play(Level lv, Action<int, string> done)
     {
         Cut(gameCam, null);
+        if (interviewing) player.transform.SetPositionAndRotation(seat.position, seat.rotation);   // 從面試官前面坐回電腦前
         player.CrossFadeInFixedTime("Typing", 0.2f);
         MonitorGame g = games[lv.game];
         yield return HowToCard(lv, g);
@@ -542,8 +543,16 @@ public partial class CampaignDirector : MonoBehaviour   // 詐騙支線在 Campa
     {
         Animator a = Who(speaker);
         Emote(a, Guess(text, anim));
-        if (walking) { yield return Line(Name(speaker), text); yield break; }   // 走過去面對面聊：鏡頭不動
         if (InGroupChat) { yield return GroupSay(Name(speaker), text); yield break; }
+        if (walking || interviewing)   // 面對面聊（週一打招呼、面試）：從兩人側邊拍，兩個人都入鏡
+        {
+            if (interviewing) StandForInterview();
+            TalkShot(a);
+            if (interviewing) boss.CrossFadeInFixedTime(anim, 0.25f);
+            yield return Line(Name(speaker), text);
+            if (interviewing) boss.CrossFadeInFixedTime("Idle", 0.3f);
+            yield break;
+        }
         bool standingTalk = boss.transform.position == talkSpotBoss.position;
         CinemachineCamera cam = speaker == "lewis" ? lewisFace : speaker == "suzie" ? suzieFace : speaker == "martha" ? marthaFace : interviewing ? interviewCam : standingTalk ? bossFace : bossDeskFace;
         Cut(cam, a.GetBoneTransform(HumanBodyBones.Head));
@@ -561,8 +570,9 @@ public partial class CampaignDirector : MonoBehaviour   // 詐騙支線在 Campa
     {
         Emote(player, Guess(text));
         if (phone && !walking) { yield return PhoneMine(text); yield break; }   // 群組裡：你的回話就是送出一則訊息
-        if (walking) atDesk = false;
-        if (!InConversation && !walking) Cut(atDesk ? deskFace : playerFace, player.GetBoneTransform(HumanBodyBones.Head));
+        if (walking || interviewing) atDesk = false;
+        if (interviewing) { StandForInterview(); TalkShot(boss); }   // 面試時你先開口也是側拍兩人
+        else if (!InConversation && !walking) Cut(atDesk ? deskFace : playerFace, player.GetBoneTransform(HumanBodyBones.Head));
         if (!atDesk) player.CrossFadeInFixedTime("Talk", 0.25f);
         yield return Line("你", text);
         if (!atDesk) player.CrossFadeInFixedTime("Idle", 0.3f);
@@ -615,6 +625,27 @@ public partial class CampaignDirector : MonoBehaviour   // 詐騙支線在 Campa
         activeCam = cam;
         dofTarget = focus;
         if (dof) dof.active = focus != null;
+    }
+
+    // 兩個人面對面講話的鏡頭（參考握手照片）：站在兩人側邊、稍微偏你的後方，對方的臉看得比較清楚
+    void TalkShot(Animator other)
+    {
+        Vector3 pa = player.transform.position, pb = other.transform.position;
+        Vector3 d = Flat(pb - pa).normalized, side = Vector3.Cross(Vector3.up, d);
+        Vector3 eye = pa + Vector3.up * 1.5f;
+        if (Physics.Raycast(eye, side, 1.6f)) side = -side;   // 這邊是牆或桌子就換另一邊
+        twoShot.transform.position = eye + side * 1.3f - d * 0.5f;
+        twoShot.transform.LookAt(Vector3.Lerp(pa, pb, 0.6f) + Vector3.up * 1.3f);
+        twoShot.Lens.FieldOfView = 45;
+        if (activeCam != twoShot) Cut(twoShot, other.GetBoneTransform(HumanBodyBones.Head));
+    }
+
+    // 面試時你站在面試官前面（小遊戲時再坐回電腦前）
+    void StandForInterview()
+    {
+        Vector3 f = interviewSpot.forward;
+        player.transform.SetPositionAndRotation(interviewSpot.position + f * 0.85f, Quaternion.LookRotation(-f));
+        if (activeCam != twoShot) player.CrossFadeInFixedTime("Idle", 0f);
     }
 
     Billboard[] tags;
