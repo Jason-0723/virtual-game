@@ -208,7 +208,7 @@ public static class RoundBuilder
         Image header = Child<Image>("Header", rt, new Vector2(940, 70), new Vector2(0, 235));
         header.color = new Color32(0xef, 0x6c, 0x33, 255);
         Text title = Child<Text>("Title", header.rectTransform, new Vector2(900, 60), Vector2.zero);
-        title.font = font; title.fontSize = 34; title.color = Color.white; title.alignment = TextAnchor.MiddleLeft; title.text = "  飯飯外送　測試版";
+        title.font = font; title.fontSize = 34; title.color = Color.white; title.alignment = TextAnchor.MiddleLeft; title.text = "  火箭外送　測試版";
         ThickText.Apply(title);
         Text status = Child<Text>("Status", rt, new Vector2(900, 40), new Vector2(0, -250));
         status.font = font; status.fontSize = 30; status.color = new Color32(0x23, 0x21, 0x1d, 255); status.alignment = TextAnchor.MiddleCenter;
@@ -252,7 +252,7 @@ public static class RoundBuilder
         t.font = AssetDatabase.LoadAssetAtPath<Font>(FontPath);
         ThickText.Apply(t);
         t.fontSize = 120; t.alignment = TextAnchor.MiddleLeft; t.color = new Color32(0x1f, 0x3a, 0x8a, 255);
-        t.text = "銘傳大學 校園徵才\n飯飯外送 工程師面試\n<size=80>今天：資工基本功 10 題</size>";
+        t.text = "銘傳大學 校園徵才\n火箭外送 工程師面試\n<size=80>今天：資工基本功 10 題</size>";
     }
 
     // 浮空名牌（第 10 週）：World Space Canvas，寬 300 高 80，縮放 0.005，掛 Billboard 永遠面向鏡頭

@@ -111,7 +111,7 @@ p { margin: 6px 0; max-width: 60ch; }
 // ───── 關卡：每一關前面有一段劇情選擇，選擇會改「技術債」，技術債讓後面的關卡變難 ─────
 const LEVELS = [
   { id: 'bugs', no: '1-1', name: '抓蟲大作戰', icon: '🐛',
-    story: { who: '🧑‍💼', name: '主管', text: '歡迎加入飯飯外送！第一件事：App 上線前測出一堆錯誤，先把它們抓乾淨。',
+    story: { who: '🧑‍💼', name: '主管', text: '歡迎加入火箭外送！第一件事：App 上線前測出一堆錯誤，先把它們抓乾淨。',
       choices: [{ text: '好，我先熟悉一下怎麼找錯誤', note: '技術債不變', debt: 0 }, { text: '直接上，邊做邊學', note: '技術債 +1：之後的蟲會多一點', debt: 1 }] },
     learn: '這就是<b>除錯（Debug）</b>。工程師一天有很多時間在找「程式哪裡怪怪的」。偷懶留下的爛程式，就是之後一直冒出來的蟲。' },
   { id: 'diff', no: '1-2', name: '設計稿找不同', icon: '🔍',
@@ -144,7 +144,7 @@ function showMap() {
   $('hudStars').textContent = totalStars();
   const nextIdx = LEVELS.findIndex(l => cleared[l.id] === undefined);
   screen.innerHTML = `<h1>週一・菜鳥報到</h1>
-    <p class="dim">你是「飯飯外送」App 的新進工程師。闖過今天的 5 關，18:00 讓 App 順利上線！</p>
+    <p class="dim">你是「火箭外送」App 的新進工程師。闖過今天的 5 關，18:00 讓 App 順利上線！</p>
     <div class="meter">技術債<div class="bar"><i style="width:${Math.min(100, debt * 20)}%"></i></div><span>${debt}</span></div>
     <p class="dim" style="font-size:14px">偷懶、說謊會讓技術債變高，後面的關卡就越難。</p>
     <div class="map">${LEVELS.map((l, i) => `
@@ -202,7 +202,7 @@ const GAMES = {
     const need = 8 + debt * 2;
     let got = 0;
     const timer = gameFrame(l, `抓到 0 / ${need}`, 12, () => end());
-    $('g').innerHTML = `<div class="arena" id="arena"><div class="app"><div class="head">飯飯外送</div>${'<div class="blk"></div>'.repeat(7)}</div></div>`;
+    $('g').innerHTML = `<div class="arena" id="arena"><div class="app"><div class="head">火箭外送</div>${'<div class="blk"></div>'.repeat(7)}</div></div>`;
     const arena = $('arena');
     const movers = [];
     const spawn = () => {
@@ -231,7 +231,7 @@ const GAMES = {
   // 2. 找不同：點出實際畫面和設計稿不一樣的 3 個地方
   diff(l) {
     const els = [
-      { id: 'logo', x: 12, y: 10, w: 120, h: 34, t: '飯飯外送', bg: '#ff7a2f', fg: '#fff', diff: { bg: '#2f9bff' } },
+      { id: 'logo', x: 12, y: 10, w: 120, h: 34, t: '火箭外送', bg: '#ff7a2f', fg: '#fff', diff: { bg: '#2f9bff' } },
       { id: 'search', x: 12, y: 54, w: 190, h: 30, t: '🔍 搜尋餐廳', bg: '#f1e7d6' },
       { id: 'card1', x: 12, y: 94, w: 92, h: 70, t: '🍱 雞排飯', bg: '#ffe3cc' },
       { id: 'card2', x: 110, y: 94, w: 92, h: 70, t: '🍜 牛肉麵', bg: '#ffe3cc', diff: { t: '🍜' } },
@@ -360,7 +360,7 @@ function showEnding() {
   if (lied) reviews.push('★☆☆☆☆ 說好今天有登入功能，結果還是不能登入');
   if (extraServer) reviews.push('★★★★☆ 晚餐時間居然沒有塞車，感動');
   if (!reviews.length) reviews.push('★★★☆☆ 還可以，希望越來越好');
-  screen.innerHTML = `<div class="dim">18:00　飯飯外送新版上線</div><h1>週一結束！</h1>
+  screen.innerHTML = `<div class="dim">18:00　火箭外送新版上線</div><h1>週一結束！</h1>
     <div class="big">★ ${rating}</div><p>拿到 ${s} 顆星星，技術債 ${debt}。</p>
     ${reviews.map(r => `<div class="review">${esc(r)}</div>`).join('')}
     <div class="learn">這是網頁原型，只有第一天。正式版在 Unity 裡會有週一、週三、週五，關卡越來越難；週一說的謊、留下的技術債，會在週三、週五回來找你。</div>

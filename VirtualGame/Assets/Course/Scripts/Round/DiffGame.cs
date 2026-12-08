@@ -20,7 +20,7 @@ public class DiffGame : MonitorGame
     protected override void Setup()
     {
         els.Clear(); diffs.Clear(); found.Clear(); builtButtons.Clear(); misses = 0;
-        els.Add(new El { name = "logo", text = "飯飯外送", pos = new Vector2(-80, 140), size = new Vector2(220, 44), bg = Orange, fg = Color.white, altBg = Blue });
+        els.Add(new El { name = "logo", text = "火箭外送", pos = new Vector2(-80, 140), size = new Vector2(220, 44), bg = Orange, fg = Color.white, altBg = Blue });
         els.Add(new El { name = "search", text = "搜尋餐廳", pos = new Vector2(0, 85), size = new Vector2(380, 40), bg = Paper, fg = Ink, altText = "搜尋" });
         els.Add(new El { name = "food1", text = "雞排飯", pos = new Vector2(-95, 20), size = new Vector2(180, 64), bg = new Color32(0xff, 0xe3, 0xcc, 255), fg = Ink, altText = "雞腿飯" });
         els.Add(new El { name = "food2", text = "牛肉麵", pos = new Vector2(95, 20), size = new Vector2(180, 64), bg = new Color32(0xff, 0xe3, 0xcc, 255), fg = Ink, altBg = new Color32(0xd4, 0xf0, 0xd8, 255) });

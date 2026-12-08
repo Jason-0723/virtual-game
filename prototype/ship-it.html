@@ -90,7 +90,7 @@ pre .ln.right { background: #1d3b2a; } pre .ln.wrong { background: #4a2420; }
 
 <div class="top">
   <div class="clock" id="clock">09:00</div>
-  <div class="goal">今天 18:00 上線：<b>飯飯外送 v0.3</b>（登入、菜單、購物車、付款）
+  <div class="goal">今天 18:00 上線：<b>火箭外送 v0.3</b>（登入、菜單、購物車、付款）
     <div class="meter"><i id="shipBar"></i></div></div>
   <div class="stats">
     <div><b id="sTrust">50</b>主管信任</div>
@@ -119,7 +119,7 @@ pre .ln.right { background: #1d3b2a; } pre .ln.wrong { background: #4a2420; }
 <div class="overlay" id="intro">
   <div class="sheet">
     <h1>上線倒數</h1>
-    <p>你是「飯飯外送」新創公司的工程師，今天 18:00 要上線新版本。</p>
+    <p>你是「火箭外送」新創公司的工程師，今天 18:00 要上線新版本。</p>
     <ul>
       <li><b>審程式</b>：同事送來的程式碼，照<b>公司規定</b>決定核准或退回。規定會越來越多。</li>
       <li><b>抓錯誤</b>：顧客回報問題，點出出錯的那一行。</li>
@@ -340,7 +340,7 @@ function startFire(c) {
 const PLAN = ['登入', '菜單分類', '購物車', '運費', '付款'];
 function renderPhone() {
   const has = n => shipped.find(s => s.name.startsWith(n));
-  let html = `<div class="bar"><span>${fmt(clock)}</span><span>5G ▮▮▮</span></div><div class="brand">飯飯外送</div><div class="stars">版本 0.3（今天 18:00 上線）</div>`;
+  let html = `<div class="bar"><span>${fmt(clock)}</span><span>5G ▮▮▮</span></div><div class="brand">火箭外送</div><div class="stars">版本 0.3（今天 18:00 上線）</div>`;
   for (const n of PLAN) {
     const s = has(n);
     html += s ? `<div class="feat ${s.broken ? 'broken' : ''}">${n === '登入' ? '🔐 ' : n === '購物車' ? '🛒 ' : n === '付款' ? '💳 ' : '• '}${esc(s.name)}</div>`
@@ -367,7 +367,7 @@ function release() {
   $('reviews').innerHTML = reviews.map(r => `<div class="rev"><span class="st">${r[0]}</span>　${esc(r[1])}</div>`).join('');
   const o = document.createElement('div');
   o.className = 'overlay';
-  o.innerHTML = `<div class="sheet"><div style="color:var(--dim)">18:00　飯飯外送 v0.3 上線</div><h1>${verdict}</h1>
+  o.innerHTML = `<div class="sheet"><div style="color:var(--dim)">18:00　火箭外送 v0.3 上線</div><h1>${verdict}</h1>
     <div class="big">★ ${stars.toFixed(1)}</div>
     <p>完成的功能 ${done}/${PLAN.length}　漏掉的錯誤 ${bugs.length}　沒處理完 ${late} 件　主管信任 ${trust}　壓力 ${stress}</p>
     <ul>${reviews.map(r => `<li>${r[0]}　${esc(r[1])}</li>`).join('')}</ul>

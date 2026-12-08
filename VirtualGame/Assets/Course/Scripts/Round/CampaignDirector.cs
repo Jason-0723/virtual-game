@@ -493,7 +493,7 @@ public partial class CampaignDirector : MonoBehaviour   // 詐騙支線在 Campa
         interviewing = false;
         trust = 50; debt = 0;   // 面試時 Joe 還不是你的主管：錄取後信任從 50 重新算
         hired(pass);
-        if (pass) { yield return Card("錄取！", $"面試拿到 ★ {got} / {max}，超過一半。\n\n你成為「飯飯外送」的新進工程師。\n接下來，是真正上班的三天。", "去上班"); yield break; }
+        if (pass) { yield return Card("錄取！", $"面試拿到 ★ {got} / {max}，超過一半。\n\n你成為「火箭外送」的新進工程師。\n接下來，是真正上班的三天。", "去上班"); yield break; }
         EndWith("結局：面試沒過", $"面試拿到 ★ {got} / {max}，要超過一半才會錄取。\n\n沒關係，每個工程師都被拒絕過。把小知識再看一次，下次一定可以。");
     }
 

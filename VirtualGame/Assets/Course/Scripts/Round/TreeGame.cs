@@ -49,7 +49,7 @@ public class TreeGame : MonitorGame
         if (a < 0) foreach (var t in Tree) names.Add("▸ " + t.name);
         else if (b < 0) foreach (var s in Tree[a].subs) names.Add("▸ " + s.name);
         else foreach (string f in Tree[a].subs[b].files) names.Add("・" + f);
-        path.text = "飯飯外送" + (a >= 0 ? " / " + Tree[a].name : "") + (b >= 0 ? " / " + Tree[a].subs[b].name : "");
+        path.text = "火箭外送" + (a >= 0 ? " / " + Tree[a].name : "") + (b >= 0 ? " / " + Tree[a].subs[b].name : "");
         for (int i = 0; i < names.Count; i++)
         {
             int k = i;
