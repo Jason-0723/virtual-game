@@ -66,7 +66,8 @@ public static class OfficeBuilder
             {
                 Vector3 p = new Vector3(-7 + c * 2.5f, 0, -3 + r * 3f);
                 bool isMine = r == 0 && c == 0;
-                Desk(isMine ? "My Desk" : "Desk", p, isMine ? mine : wood, dark, screen, chair);
+                bool coworker = (r + c) % 2 == 1;   // 同事坐的三張（-4.5,-3）（-7,0）（-2,0）
+                Desk(isMine ? "My Desk" : "Desk", p, isMine ? mine : wood, dark, screen, chair, coworker ? 0.08f : 0);
                 if (!isMine && (r + c) % 2 == 0) Box("Mug", p + new Vector3(0.55f, 0.82f, -0.1f), new Vector3(0.08f, 0.12f, 0.08f), pot);
             }
         Box("Partition", new Vector3(-4.5f, 0.6f, -1.5f), new Vector3(7.4f, 1.2f, 0.06f), accent);
@@ -688,16 +689,19 @@ public static class OfficeBuilder
     }
 
     // ───────────── 道具 ─────────────
-    static void Desk(string name, Vector3 p, Material top, Material dark, Material screen, Material chair)
+    // drop：同事打字時手腕最低 0.69～0.72（2026-12-08 取樣 Typing 動畫量的），比桌面 0.765 低會插進桌子，所以同事的桌子整張降低
+    static void Desk(string name, Vector3 p, Material top, Material dark, Material screen, Material chair, float drop = 0)
     {
+        Vector3 seat = p;
+        p.y -= drop;
         Box(name, p + new Vector3(0, 0.74f, 0), new Vector3(1.6f, 0.05f, 0.8f), top);
-        Box("Desk Leg", p + new Vector3(-0.72f, 0.37f, 0), new Vector3(0.05f, 0.74f, 0.7f), dark);
-        Box("Desk Leg", p + new Vector3(0.72f, 0.37f, 0), new Vector3(0.05f, 0.74f, 0.7f), dark);
+        Box("Desk Leg", p + new Vector3(-0.72f, 0.37f + drop / 2, 0), new Vector3(0.05f, 0.74f - drop, 0.7f), dark);
+        Box("Desk Leg", p + new Vector3(0.72f, 0.37f + drop / 2, 0), new Vector3(0.05f, 0.74f - drop, 0.7f), dark);
         Box("Monitor", p + new Vector3(0, 1.05f, 0.22f), new Vector3(0.62f, 0.38f, 0.03f), dark);
         Box("Screen", p + new Vector3(0, 1.05f, 0.2f), new Vector3(0.56f, 0.32f, 0.01f), screen);
         Box("Monitor Stand", p + new Vector3(0, 0.84f, 0.24f), new Vector3(0.06f, 0.16f, 0.06f), dark);
         Box("Keyboard", p + new Vector3(0, 0.775f, -0.12f), new Vector3(0.42f, 0.02f, 0.14f), dark);
-        Chair(p + new Vector3(0, 0, -0.75f), chair, 0);
+        Chair(seat + new Vector3(0, 0, -0.75f), chair, 0);
     }
 
     static void Chair(Vector3 p, Material m, float yaw)
