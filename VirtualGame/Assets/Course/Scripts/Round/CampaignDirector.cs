@@ -748,15 +748,15 @@ public partial class CampaignDirector : MonoBehaviour   // 詐騙支線在 Campa
         Font f = DayManager.UiFont;
         Vector2 mid = new Vector2(0.5f, 0.5f);
         RectTransform screen = Frame(ui.transform, Vector2.zero, new Vector2(1300, 720));
-        Ui.Label(screen, "系統初始化完成，正在等待測試對象⋯⋯", 18, Phosphor, mid, new Vector2(0, 325), new Vector2(1220, 30), f, TextAnchor.MiddleLeft);
+        Ui.Label(screen, "系統初始化完成，正在等待測試對象⋯⋯", 24, Phosphor, mid, new Vector2(0, 325), new Vector2(1220, 30), f, TextAnchor.MiddleLeft);
         Ui.Label(screen, $"下次測驗：{g.Title}", 40, Phosphor, mid, new Vector2(0, 278), new Vector2(1220, 56), f, TextAnchor.MiddleLeft);
         Ui.Rect("Line", screen, Phosphor, mid, new Vector2(0, 240), new Vector2(1220, 3));
 
         RectTransform left = Frame(screen, new Vector2(-280, -60), new Vector2(620, 520));
         Text tab = Ui.Label(left, "", 36, Phosphor, mid, new Vector2(0, 218), new Vector2(560, 50), f, TextAnchor.MiddleLeft);
         Ui.Rect("Line", left, Phosphor, mid, new Vector2(0, 186), new Vector2(614, 3));
-        Text body = Ui.Label(left, "", 26, Phosphor, mid, new Vector2(0, -10), new Vector2(560, 370), f, TextAnchor.UpperLeft);
-        body.resizeTextForBestFit = true; body.resizeTextMinSize = 16; body.resizeTextMaxSize = 26;   // 說明太長就自動縮小，不超出框
+        Text body = Ui.Label(left, "", 38, Phosphor, mid, new Vector2(0, -10), new Vector2(560, 370), f, TextAnchor.UpperLeft);
+        body.resizeTextForBestFit = true; body.resizeTextMinSize = 16; body.resizeTextMaxSize = 38;   // 說明太長就自動縮小，不超出框
         Ui.Rect("Line", left, Phosphor, mid, new Vector2(0, -205), new Vector2(614, 3));
         Text pageNo = Ui.Label(left, "", 24, Phosphor, mid, new Vector2(-110, -232), new Vector2(340, 40), f, TextAnchor.MiddleLeft);
         void Show()
@@ -769,9 +769,9 @@ public partial class CampaignDirector : MonoBehaviour   // 詐騙支線在 Campa
         Ui.Button(left, "▶", Crt, Phosphor, new Vector2(260, -232), new Vector2(70, 40), f, () => { page = 1; Show(); });
         Show();
 
-        Ui.Label(screen, $"關卡 {lv.id}", 26, Phosphor, mid, new Vector2(360, 160), new Vector2(460, 40), f, TextAnchor.MiddleLeft);
+        Ui.Label(screen, $"關卡 {lv.id}", 30, Phosphor, mid, new Vector2(360, 160), new Vector2(460, 40), f, TextAnchor.MiddleLeft);
         Ui.Label(screen, lv.name, 34, Phosphor, mid, new Vector2(360, 110), new Vector2(460, 50), f, TextAnchor.MiddleLeft);
-        Ui.Label(screen, $"限時 {lv.seconds:0} 秒", 26, Phosphor, mid, new Vector2(360, 55), new Vector2(460, 40), f, TextAnchor.MiddleLeft);
+        Ui.Label(screen, $"限時 {lv.seconds:0} 秒", 30, Phosphor, mid, new Vector2(360, 55), new Vector2(460, 40), f, TextAnchor.MiddleLeft);
         Ui.Rect("Ready Frame", screen, Phosphor, mid, new Vector2(360, -120), new Vector2(460, 110));
         Ui.Button(screen, "準 備 完 成", Crt, Phosphor, new Vector2(360, -120), new Vector2(450, 100), f, () => go = true).GetComponentInChildren<Text>().fontSize = 40;
 
@@ -796,8 +796,8 @@ public partial class CampaignDirector : MonoBehaviour   // 詐騙支線在 Campa
         bool go = false;
         GameObject card = Ui.Rect("Card", ui.transform, new Color(0.07f, 0.07f, 0.09f, 0.9f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1100, 660)).gameObject;
         Ui.Label(card.transform, title, 44, Gold, new Vector2(0.5f, 1), new Vector2(0, -40), new Vector2(1000, 60), DayManager.TitleFont, TextAnchor.UpperCenter);
-        Text text = Ui.Label(card.transform, body, 28, Color.white, new Vector2(0.5f, 1), new Vector2(0, -125), new Vector2(980, 400), DayManager.UiFont, TextAnchor.UpperLeft);
-        text.resizeTextForBestFit = true; text.resizeTextMinSize = 18; text.resizeTextMaxSize = 28;   // 結局的字比較多：太長就自動縮小，不壓到按鈕
+        Text text = Ui.Label(card.transform, body, 40, Color.white, new Vector2(0.5f, 1), new Vector2(0, -125), new Vector2(980, 400), DayManager.UiFont, TextAnchor.UpperLeft);
+        text.resizeTextForBestFit = true; text.resizeTextMinSize = 18; text.resizeTextMaxSize = 40;   // 結局的字比較多：太長就自動縮小，不壓到按鈕
         float x = button2 == null ? 0 : -200;
         Ui.Button(card.transform, button, Gold, Ink, new Vector2(x, -260), new Vector2(360, 80), DayManager.UiFont, () => { click1?.Invoke(); go = true; });
         if (button2 != null) Ui.Button(card.transform, button2, new Color(1, 1, 1, 0.85f), Ink, new Vector2(200, -260), new Vector2(360, 80), DayManager.UiFont, () => { click2?.Invoke(); go = true; });
