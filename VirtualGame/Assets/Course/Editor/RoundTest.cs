@@ -69,6 +69,7 @@ public class RoundTest
                 yield return new WaitForSecondsRealtime(0.25f);
                 if (policy == 0 && d.Now == CampaignDirector.Phase.Map && snapped.Add("map")) Snap("campaign_map");
                 if (policy == 0 && d.Now == CampaignDirector.Phase.Talk && snapped.Add("talk")) { yield return new WaitForSecondsRealtime(0.5f); Snap("campaign_talk"); }
+                if (policy == 0 && GameObject.Find("Chat") && snapped.Add("chat")) { yield return new WaitForSecondsRealtime(2.5f); Snap("campaign_chat"); }
                 if (d.Now == CampaignDirector.Phase.Talk) { yield return new WaitForSecondsRealtime(0.3f); FaceAboveSubtitle(d); }
                 if (d.Now == CampaignDirector.Phase.Game) games++;
                 d.Continue();

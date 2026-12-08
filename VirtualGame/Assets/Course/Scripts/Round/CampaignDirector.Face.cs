@@ -5,7 +5,7 @@ using UnityEngine.UI;
 
 // 表情：模型沒有臉部骨架（blendshape），臉不能動，所以用三種方式一起表現情緒
 // 1. 頭上的漫畫符號：！？♪⋯、汗滴、青筋（青筋和汗滴是用方塊畫的，不靠字型）
-// 2. 頭部小動作：看手機低頭、被抓到猛抬頭、點頭、搖頭、歪頭
+// 2. 頭部小動作：被抓到猛抬頭、點頭、搖頭、歪頭
 // 3. Mixamo 情緒動作（Animation/Mood/ 有放檔案才會用）：嚇一跳、抓頭、開心
 public partial class CampaignDirector
 {
@@ -108,11 +108,10 @@ public partial class CampaignDirector
             kv.Value.transform.position = h.position + Vector3.up * 0.3f + kv.Key.transform.right * 0.15f;
             if (!Camera.main) continue;
             kv.Value.transform.forward = Camera.main.transform.forward;
-            // 鏡頭近（看手機的肩後鏡頭）就縮小，遠（走路鏡頭）就放大：畫面上看起來差不多大
+            // 鏡頭近（看螢幕的肩後鏡頭）就縮小，遠（走路鏡頭）就放大：畫面上看起來差不多大
             float dist = Vector3.Distance(Camera.main.transform.position, kv.Value.transform.position);
             kv.Value.transform.localScale = Vector3.one * 0.005f * Mathf.Clamp(dist / 4f, 0.3f, 1.5f);
         }
-        if (player && phone) HeadTurn(player, "phone", 0);   // 滑手機：一直低著頭
         var done = new List<Animator>();
         foreach (var kv in heads)
         {
@@ -131,7 +130,6 @@ public partial class CampaignDirector
         float fade = Mathf.Sin(Mathf.PI * Mathf.Clamp01(t));   // 開始和結束都是 0，不會突然跳
         Quaternion q = kind switch
         {
-            "phone" => Quaternion.AngleAxis(22, right),
             "down" => Quaternion.AngleAxis(18 * fade, right),
             "snap" => Quaternion.AngleAxis(-14 * Mathf.Exp(-4 * t) * (t < 0.08f ? t / 0.08f : 1), right),
             "nod" => Quaternion.AngleAxis(12 * Mathf.Sin(t * Mathf.PI * 4) * fade, right),

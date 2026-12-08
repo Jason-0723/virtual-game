@@ -173,7 +173,7 @@ public partial class CampaignDirector : MonoBehaviour   // 詐騙支線在 Campa
             if (!(resume && d == startDay))   // 接續存檔時，這天的開場已經聽過了（存檔裡的信任也已經算過）
             {
                 Now = Phase.Talk;
-                // 上班第一天：站起來自己走過去認識同事；之後每天早上的閒聊都在手機群組裡
+                // 上班第一天：站起來自己走過去認識同事；之後每天早上的閒聊都在電腦上的工作群組裡
                 if (d > 0 && data.days[d - 1].interview) yield return MeetCoworkers(day.morning);
                 else yield return Lines(day.morning, atDesk: true);
                 PhoneClose();
@@ -395,7 +395,7 @@ public partial class CampaignDirector : MonoBehaviour   // 詐騙支線在 Campa
         }
     }
 
-    // ───── 下班：主管先走了，用手機傳訊息給你（不用走到辦公區、鏡頭也不用來回切） ─────
+    // ───── 下班：主管先走了，傳訊息到你的電腦（不用走到辦公區、鏡頭也不用來回切） ─────
     IEnumerator DayEnd(int d)
     {
         Day day = data.days[d];
@@ -438,7 +438,7 @@ public partial class CampaignDirector : MonoBehaviour   // 詐騙支線在 Campa
             yield return Card($"{day.name}　結束", $"今天的星星 {dayStars} / {day.levels.Length * 3}\n主管信任 {trust}　技術債 {debt}\n\n技術債越高，明天的關卡就越難。", "回家睡一覺");
     }
 
-    // ───── 接著家人或朋友傳訊息來：同一支手機，換一個聊天室 ─────
+    // ───── 接著家人或朋友傳訊息來：同一個聊天視窗，換一個聊天室 ─────
     IEnumerator PhoneTalk(Phone ph)
     {
         if (ph == null || string.IsNullOrEmpty(ph.from)) yield break;   // JsonUtility 沒寫的物件欄位不是 null，是空的
@@ -625,7 +625,6 @@ public partial class CampaignDirector : MonoBehaviour   // 詐騙支線在 Campa
         if (clicked || (Keyboard.current != null && Keyboard.current.anyKey.wasPressedThisFrame)) sfx.PlayOneShot(click);
         if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame && Now != Phase.Ending) TogglePause();
         DialogueKeys();
-        PhonePropFollow();
         FaceUpdate();
         if (Now != Phase.Ending) playTime += Time.deltaTime;
         clock.text = $"遊戲時間 {(int)playTime / 60:00}:{(int)playTime % 60:00}";
