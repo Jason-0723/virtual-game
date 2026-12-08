@@ -16,9 +16,9 @@ public partial class CampaignDirector
     {
         Now = Phase.Talk;
         sfx.PlayOneShot(ProceduralAudio.Ding());
-        Cut(playerFace, player.GetBoneTransform(HumanBodyBones.Head));
-        // 廣告放在字幕列上面，下面的選項才點得到
-        RectTransform ad = Ui.Rect("Job Ad", ui.transform, new Color32(0xff, 0xd2, 0x3f, 250), new Vector2(0.5f, 0.5f), new Vector2(0, 150), new Vector2(980, 500));
+        Cut(deskCam, null);   // 下班後你坐在位子上滑手機
+        // 廣告放在畫面中間偏左上，右下角的選項才點得到
+        RectTransform ad = Ui.Rect("Job Ad", ui.transform, new Color32(0xff, 0xd2, 0x3f, 250), new Vector2(0.5f, 0.5f), new Vector2(-200, 180), new Vector2(980, 500));
         ad.GetComponent<Image>().raycastTarget = false;
         Font f = DayManager.UiFont;
         Color navy = new Color32(0x0f, 0x3d, 0x6e, 255), red = new Color32(0xc2, 0x1f, 0x1f, 255);

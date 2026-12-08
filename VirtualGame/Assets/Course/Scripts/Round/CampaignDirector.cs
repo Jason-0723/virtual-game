@@ -5,6 +5,7 @@ using Unity.Cinemachine;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.Controls;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
@@ -70,8 +71,9 @@ public partial class CampaignDirector : MonoBehaviour   // 詐騙支線在 Campa
     GameObject ui, bar, fade;
     Text whoText, lineText, hud, clock, cheer;
     float cheerUntil;
-    RectTransform optionBox;
-    int options;
+    RectTransform choiceBox;
+    Text hint;
+    bool lineWaiting;   // 字幕列在等你按「繼續」
     DepthOfField dof;
     Transform dofTarget;
     CinemachineCamera activeCam;
@@ -265,6 +267,7 @@ public partial class CampaignDirector : MonoBehaviour   // 詐騙支線在 Campa
     {
         player.transform.SetPositionAndRotation(seat.position, seat.rotation);
         player.CrossFadeInFixedTime("Typing", 0f);
+        boss.gameObject.SetActive(true);   // 下班傳訊息時主管先走了，回到座位時再出現
         boss.transform.SetPositionAndRotation(bossDeskSpot.position, bossDeskSpot.rotation);
         boss.CrossFadeInFixedTime("Idle", 0f);
         Cut(deskCam, null);
@@ -381,7 +384,7 @@ public partial class CampaignDirector : MonoBehaviour   // 詐騙支線在 Campa
         }
     }
 
-    // ───── 下班：和主管談話 ─────
+    // ───── 下班：主管先走了，用手機傳訊息給你（不用走到辦公區、鏡頭也不用來回切） ─────
     IEnumerator DayEnd(int d)
     {
         Day day = data.days[d];
@@ -389,71 +392,53 @@ public partial class CampaignDirector : MonoBehaviour   // 詐騙支線在 Campa
         foreach (Level lv in day.levels) dayStars += stars.TryGetValue(lv.id, out int s) ? s : 0;
         yield return Fade(1);
         office.Evening();
-        player.transform.SetPositionAndRotation(talkSpotPlayer.position, talkSpotPlayer.rotation);
-        player.CrossFadeInFixedTime("Idle", 0f);
-        boss.transform.SetPositionAndRotation(talkSpotBoss.position, talkSpotBoss.rotation);
-        Cut(twoShot, null);
+        SitAtDesk();
+        boss.gameObject.SetActive(false);
         yield return new WaitForSeconds(0.3f);
         yield return Fade(0);
 
         Now = Phase.Talk;
+        const string Joe = "主管 Joe";
+        PhoneOpen(Joe, "18:05");
         // 工作表現也會影響主管信任：只靠嘴巴說好話不夠
-        if (dayStars >= day.levels.Length * 2.5f) { trust = Mathf.Min(100, trust + 4); yield return Says("boss", $"今天拿了 {dayStars} 顆星，做得很好。", "Nod"); }
-        else if (dayStars >= day.levels.Length * 1.5f) yield return Says("boss", $"今天 {dayStars} 顆星。還可以，但還有進步的空間。", "Talk");
-        else { trust = Mathf.Max(0, trust - 6); yield return Says("boss", $"今天只有 {dayStars} 顆星。我們得好好談談。", "Angry"); }
+        string verdict;
+        if (dayStars >= day.levels.Length * 2.5f) { trust = Mathf.Min(100, trust + 4); verdict = $"今天拿了 {dayStars} 顆星，做得很好。"; }
+        else if (dayStars >= day.levels.Length * 1.5f) verdict = $"今天 {dayStars} 顆星。還可以，但還有進步的空間。";
+        else { trust = Mathf.Max(0, trust - 6); verdict = $"今天只有 {dayStars} 顆星。我們得好好談談。"; }
+        yield return PhoneSay(Joe, verdict);
 
         foreach (Talk t in day.endTalk)
         {
             if (!Allowed(t.ifFlag, null)) continue;
-            yield return Lines(t.pre, atDesk: false);
-            yield return Says("boss", t.line, string.IsNullOrEmpty(t.anim) ? "Talk" : t.anim);
+            yield return PhoneLines(Joe, t.pre);
+            yield return PhoneSay(Joe, t.line);
             Choice c = null;
             yield return Choose(t.choices, x => c = x);
-            yield return PlayerSays(c.text, atDesk: false);
-            yield return Says("boss", c.reply, string.IsNullOrEmpty(c.anim) ? "Talk" : c.anim);
+            yield return PhoneMine(c.text);
+            yield return PhoneSay(Joe, c.reply);
             Apply(c);
-            yield return Lines(c.more, atDesk: false);
+            yield return PhoneLines(Joe, c.more);
         }
         yield return PhoneTalk(day.phone);
+        PhoneClose();
         bar.SetActive(false);
-        Cut(twoShot, null);
         yield return Night(day);
         if (d < data.days.Length - 1)
             yield return Card($"{day.name}　結束", $"今天的星星 {dayStars} / {day.levels.Length * 3}\n主管信任 {trust}　技術債 {debt}\n\n技術債越高，明天的關卡就越難。", "回家睡一覺");
     }
 
-    // ───── 下班後手機響了：畫面右邊是手機的聊天畫面，下面的字幕列照常選回覆 ─────
+    // ───── 接著家人或朋友傳訊息來：同一支手機，換一個聊天室 ─────
     IEnumerator PhoneTalk(Phone ph)
     {
         if (ph == null || string.IsNullOrEmpty(ph.from)) yield break;   // JsonUtility 沒寫的物件欄位不是 null，是空的
         Now = Phase.Talk;
-        sfx.PlayOneShot(ProceduralAudio.Ding());
-        Cut(playerFace, player.GetBoneTransform(HumanBodyBones.Head));
-        player.CrossFadeInFixedTime("Idle", 0.2f);
-        // 手機貼在畫面右邊、字幕列上面，不會擋到你的臉
-        RectTransform phone = Ui.Rect("Phone", ui.transform, new Color(0.08f, 0.08f, 0.1f, 0.95f), new Vector2(1, 0.5f), new Vector2(-60, 94), new Vector2(340, 500));
-        phone.GetComponent<Image>().raycastTarget = false;
-        Ui.Label(phone, $"{ph.from}　　{ph.time}", 24, Gold, new Vector2(0.5f, 1), new Vector2(0, -14), new Vector2(310, 36), DayManager.UiFont, TextAnchor.UpperCenter);
-        Ui.Rect("Line", phone, new Color(1, 1, 1, 0.2f), new Vector2(0.5f, 1), new Vector2(0, -56), new Vector2(320, 2)).GetComponent<Image>().raycastTarget = false;
-        float y = -68;
-        void Bubble(string text, bool mine)
-        {
-            float h = 30 * Mathf.Ceil(text.Length / 10f) + 16;   // 一行大約 10 個字
-            RectTransform b = Ui.Rect("Bubble", phone, mine ? new Color(0.36f, 0.72f, 0.4f) : new Color(1, 1, 1, 0.16f), new Vector2(mine ? 1 : 0, 1), new Vector2(mine ? -14 : 14, y), new Vector2(250, h));
-            b.GetComponent<Image>().raycastTarget = false;
-            Ui.Label(b, text, 22, Color.white, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(230, h - 10), DayManager.UiFont, TextAnchor.MiddleLeft);
-            y -= h + 10;
-        }
-        foreach (string line in ph.lines) { Bubble(line, false); yield return Line(ph.from, line); }
+        PhoneOpen(ph.from, ph.time);
+        foreach (string line in ph.lines) yield return PhoneSay(ph.from, line);
         Choice c = null;
         yield return Choose(ph.choices, x => c = x);
-        Bubble(c.text, true);
-        yield return Line("你", c.text);
-        Bubble(c.reply, false);
-        yield return Line(ph.from, c.reply);
+        yield return PhoneMine(c.text);
+        yield return PhoneSay(ph.from, c.reply);
         Apply(c);
-        Destroy(phone.gameObject);
-        bar.SetActive(false);
     }
 
     // ───── 下班後留在公司：只剩你和桌上的檯燈（加班、偷偷趕工） ─────
@@ -552,9 +537,14 @@ public partial class CampaignDirector : MonoBehaviour   // 詐騙支線在 Campa
         if (a == boss) boss.CrossFadeInFixedTime("Idle", 0.3f);
     }
 
+    // 對話中你回話時，鏡頭留在對方身上（像站在旁邊聽他說），不會每一句都轉來轉去
+    // 只有自言自語（旁邊沒有人在跟你講話）才拍你的臉
+    bool InConversation => activeCam == bossDeskFace || activeCam == bossFace || activeCam == twoShot || activeCam == interviewCam
+                           || activeCam == lewisFace || activeCam == suzieFace || activeCam == marthaFace;
+
     IEnumerator PlayerSays(string text, bool atDesk)
     {
-        Cut(atDesk ? deskFace : playerFace, player.GetBoneTransform(HumanBodyBones.Head));
+        if (!InConversation) Cut(atDesk ? deskFace : playerFace, player.GetBoneTransform(HumanBodyBones.Head));
         if (!atDesk) player.CrossFadeInFixedTime("Talk", 0.25f);
         yield return Line("你", text);
         if (!atDesk) player.CrossFadeInFixedTime("Idle", 0.3f);
@@ -563,9 +553,11 @@ public partial class CampaignDirector : MonoBehaviour   // 詐騙支線在 Campa
     IEnumerator Line(string who, string text)
     {
         ShowBar(who, text);
-        AddOption("▶ 繼續", () => WaitingContinue = false);
-        WaitingContinue = true;
+        hint.gameObject.SetActive(true);
+        lineWaiting = WaitingContinue = true;
         while (WaitingContinue) yield return null;
+        lineWaiting = false;
+        hint.gameObject.SetActive(false);
     }
 
     // 選項打亂順序再顯示：不會永遠「第一個就是對的」
@@ -576,12 +568,13 @@ public partial class CampaignDirector : MonoBehaviour   // 詐騙支線在 Campa
         Shuffle(order, rng);
         LastChoices.Clear();
         foreach (Choice c in order) LastChoices.Add(c.text);
-        ShowBar("你", "你怎麼回答？");
+        if (!bar.activeSelf) ShowBar("你", "你怎麼回答？");   // 字幕列留著對方剛說的那一句，邊看邊選
         picked = -1;
-        for (int i = 0; i < order.Count; i++) { int k = i; AddOption(order[i].text, () => picked = k); }
+        ShowChoices(LastChoices);
         WaitingChoice = true;
         while (picked < 0) yield return null;
         WaitingChoice = false;
+        ClearChoices();
         result(order[picked]);
     }
 
@@ -613,6 +606,7 @@ public partial class CampaignDirector : MonoBehaviour   // 詐騙支線在 Campa
         bool clicked = Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame && EventSystem.current && EventSystem.current.currentSelectedGameObject;
         if (clicked || (Keyboard.current != null && Keyboard.current.anyKey.wasPressedThisFrame)) sfx.PlayOneShot(click);
         if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame && Now != Phase.Ending) TogglePause();
+        DialogueKeys();
         if (Now != Phase.Ending) playTime += Time.deltaTime;
         clock.text = $"遊戲時間 {(int)playTime / 60:00}:{(int)playTime % 60:00}";
         if (cheer.gameObject.activeSelf && Time.time > cheerUntil) cheer.gameObject.SetActive(false);
@@ -629,7 +623,7 @@ public partial class CampaignDirector : MonoBehaviour   // 詐騙支線在 Campa
     // ───── UI（執行時才畫）─────
     static readonly Color Gold = new Color32(0xf2, 0xb3, 0x3d, 255), Ink = new Color32(0x15, 0x17, 0x1c, 255);
 
-    const float BarY = 12, BarH = 262;
+    const float BarY = 0, BarH = 200, ChoiceW = 600;
 
     void BuildUi()
     {
@@ -653,12 +647,18 @@ public partial class CampaignDirector : MonoBehaviour   // 詐騙支線在 Campa
         pr.anchoredPosition = new Vector2(-20, -14);
         pauseBtn.GetComponentInChildren<Text>().fontSize = 22;
 
-        // 字幕列：貼著畫面最下面、壓扁一點，臉留在畫面上半部（臉部鏡頭也配合把臉放高）
-        bar = Ui.Rect("Subtitle", ui.transform, new Color(0.07f, 0.07f, 0.09f, 0.85f), new Vector2(0.5f, 0), new Vector2(0, BarY), new Vector2(1600, BarH)).gameObject;
-        whoText = Ui.Label(bar.transform, "", 28, Gold, new Vector2(0, 1), new Vector2(40, -12), new Vector2(600, 40), f, TextAnchor.UpperLeft);
-        lineText = Ui.Label(bar.transform, "", 30, Color.white, new Vector2(0, 1), new Vector2(40, -52), new Vector2(1520, 76), f, TextAnchor.UpperLeft);
-        optionBox = Ui.Rect("Options", bar.transform, new Color(0, 0, 0, 0), new Vector2(0, 0), new Vector2(40, 12), new Vector2(1520, 124));
+        // 字幕列：整條貼著畫面最下面，名字和台詞置中；點一下或按空白鍵繼續
+        RectTransform barRt = Ui.Rect("Subtitle", ui.transform, new Color(0.04f, 0.04f, 0.06f, 0.8f), new Vector2(0.5f, 0), new Vector2(0, BarY), new Vector2(0, BarH));
+        barRt.anchorMin = new Vector2(0, 0); barRt.anchorMax = new Vector2(1, 0);   // 左右撐滿，寬螢幕也不會露出兩邊
+        bar = barRt.gameObject;
+        bar.AddComponent<Button>().onClick.AddListener(() => { if (lineWaiting) WaitingContinue = false; });
+        whoText = Ui.Label(bar.transform, "", 28, Gold, new Vector2(0.5f, 1), new Vector2(0, -16), new Vector2(900, 40), f, TextAnchor.UpperCenter);
+        lineText = Ui.Label(bar.transform, "", 30, Color.white, new Vector2(0.5f, 1), new Vector2(0, -62), new Vector2(1300, 110), f, TextAnchor.UpperCenter);
+        hint = Ui.Label(bar.transform, "點一下／空白鍵 ▶", 20, new Color(1, 1, 1, 0.55f), new Vector2(1, 0), new Vector2(-36, 14), new Vector2(360, 30), f, TextAnchor.LowerRight);
         bar.SetActive(false);
+        // 選項：畫面右邊、字幕列上方，一行一個、前面有編號（按數字鍵也能選）
+        choiceBox = Ui.Rect("Choices", ui.transform, new Color(0, 0, 0, 0), new Vector2(1, 0), new Vector2(-60, BarY + BarH + 24), new Vector2(ChoiceW, 0));
+        choiceBox.GetComponent<Image>().raycastTarget = false;
 
         fade = Ui.Rect("Fade", ui.transform, new Color(0, 0, 0, 0), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(4000, 3000)).gameObject;
         fade.GetComponent<Image>().raycastTarget = false;
@@ -669,18 +669,52 @@ public partial class CampaignDirector : MonoBehaviour   // 詐騙支線在 Campa
         bar.SetActive(true);
         whoText.text = who;
         lineText.text = text;
-        foreach (Transform c in optionBox) Destroy(c.gameObject);
-        options = 0;   // Destroy 要到這一格結束才生效，所以自己數
     }
 
-    void AddOption(string text, Action onClick)
+    // 選項由下往上疊：最後一個貼著字幕列，第 1 個在最上面
+    void ShowChoices(List<string> texts)
     {
-        int i = options++;
-        RectTransform r = Ui.Rect("Option", optionBox, new Color(1, 1, 1, 0.1f), new Vector2(0, 1), new Vector2(0, -i * 42), new Vector2(1520, 38));
-        Ui.Label(r, (text.StartsWith("▶") ? "" : $"{i + 1}. ") + text, 26, Color.white, new Vector2(0, 0.5f), new Vector2(16, 0), new Vector2(1480, 38), DayManager.UiFont, TextAnchor.MiddleLeft);
-        Button b = r.gameObject.AddComponent<Button>();
-        ColorBlock cb = b.colors; cb.highlightedColor = new Color(1f, 0.8f, 0.4f); b.colors = cb;
-        b.onClick.AddListener(() => onClick());
+        ClearChoices();
+        Font f = DayManager.UiFont;
+        float y = 0;
+        for (int i = texts.Count - 1; i >= 0; i--)
+        {
+            int k = i;
+            int lines = Mathf.Max(1, Mathf.CeilToInt(texts[i].Length / 19f));   // 一行大約 19 個字
+            float h = 34 * lines + 22;
+            RectTransform r = Ui.Rect("Choice", choiceBox, Color.white, new Vector2(0, 0), new Vector2(0, y), new Vector2(ChoiceW, h));
+            Button b = r.gameObject.AddComponent<Button>();
+            ColorBlock cb = b.colors;
+            cb.normalColor = new Color(0.05f, 0.05f, 0.08f, 0.82f);
+            cb.highlightedColor = cb.selectedColor = new Color(0.55f, 0.4f, 0.12f, 0.95f);
+            cb.pressedColor = new Color(0.95f, 0.7f, 0.24f, 1f);
+            b.colors = cb;
+            b.onClick.AddListener(() => picked = k);
+            RectTransform num = Ui.Rect("Number", r, Gold, new Vector2(0, 0.5f), new Vector2(14, 0), new Vector2(40, 40));
+            num.GetComponent<Image>().raycastTarget = false;
+            Ui.Label(num, (i + 1).ToString(), 26, Ink, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(40, 40), f, TextAnchor.MiddleCenter);
+            Ui.Label(r, texts[i], 26, Color.white, new Vector2(0, 0.5f), new Vector2(70, 0), new Vector2(ChoiceW - 86, h), f, TextAnchor.MiddleLeft);
+            y += h + 10;
+        }
+        choiceBox.sizeDelta = new Vector2(ChoiceW, y);
+    }
+
+    void ClearChoices()
+    {
+        foreach (Transform c in choiceBox) Destroy(c.gameObject);
+    }
+
+    // 空白鍵／Enter：繼續下一句；數字鍵 1～9（主鍵盤或數字鍵盤）：選第幾個選項
+    void DialogueKeys()
+    {
+        Keyboard k = Keyboard.current;
+        if (k == null || pausePanel) return;
+        if (lineWaiting && (k.spaceKey.wasPressedThisFrame || k.enterKey.wasPressedThisFrame || k.numpadEnterKey.wasPressedThisFrame)) WaitingContinue = false;
+        if (!WaitingChoice || picked >= 0) return;
+        ButtonControl[] digits = { k.digit1Key, k.digit2Key, k.digit3Key, k.digit4Key, k.digit5Key, k.digit6Key, k.digit7Key, k.digit8Key, k.digit9Key };
+        ButtonControl[] pad = { k.numpad1Key, k.numpad2Key, k.numpad3Key, k.numpad4Key, k.numpad5Key, k.numpad6Key, k.numpad7Key, k.numpad8Key, k.numpad9Key };
+        for (int i = 0; i < Mathf.Min(9, ChoiceCount); i++)
+            if (digits[i].wasPressedThisFrame || pad[i].wasPressedThisFrame) { picked = i; return; }
     }
 
     string PlayTime => $"總遊戲時長 {(int)playTime / 60} 分 {(int)playTime % 60} 秒";
